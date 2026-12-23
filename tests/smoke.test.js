@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
-const { createServer, normalizeName } = require("../server");
+const { createServer, getListenHost, normalizeName } = require("../server");
 
 let server;
 let origin;
@@ -32,25 +32,36 @@ after(async () => close(server));
 
 test("HTTP server bounds slow clients and persistent connections", () => {
   assert.equal(server.headersTimeout, 10_000);
-  assert.equal(server.requestTimeout, 30_000);
+  assert.equal(server.requestTimeout, 15_000);
   assert.equal(server.keepAliveTimeout, 5_000);
-  assert.equal(server.maxHeadersCount, 50);
-  assert.equal(server.maxRequestsPerSocket, 1_000);
+  assert.equal(server.maxHeadersCount, 32);
+  assert.equal(server.maxRequestsPerSocket, 100);
+  assert.equal(server.maxConnections, 64);
 });
 
-test("front-end avoids large blur surfaces and backdrop filters", () => {
+test("direct Node launch binds to loopback unless explicitly overridden", () => {
+  assert.equal(getListenHost({}), "127.0.0.1");
+  assert.equal(getListenHost({ HOST: "" }), "127.0.0.1");
+  assert.equal(getListenHost({ HOST: "0.0.0.0" }), "0.0.0.0");
+});
+
+test("front-end avoids blur and backdrop-filter surfaces", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
-  assert.ok(!css.includes("filter:blur(100px)"));
+  assert.ok(!css.includes("blur("));
   assert.ok(!css.includes("backdrop-filter:"));
 });
 
 test("Docker deployment defines conservative resource ceilings", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
-  assert.ok(compose.includes("cpus: 0.50"));
-  assert.ok(compose.includes("mem_limit: 128m"));
-  assert.ok(compose.includes("pids_limit: 64"));
-  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=64"));
+  assert.ok(compose.includes("cpus: 0.25"));
+  assert.ok(compose.includes("cpu_shares: 64"));
+  assert.ok(compose.includes("mem_limit: 64m"));
+  assert.ok(compose.includes("pids_limit: 32"));
+  assert.ok(compose.includes("oom_score_adj: 500"));
+  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=32"));
+  assert.ok(dockerfile.includes("--interval=5m"));
+  assert.ok(!compose.includes("tmpfs:"));
   assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
 });
 
@@ -61,7 +72,14 @@ test("homepage is served with defensive response headers", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
-  assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("x-dns-prefetch-control"), "off");
+  const csp = response.headers.get("content-security-policy");
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-src 'none'/);
+  assert.match(csp, /worker-src 'none'/);
+  assert.match(csp, /img-src 'self'/);
+  assert.doesNotMatch(csp, /img-src 'self' data:/);
   assert.match(await response.text(), /ORBIT/);
 });
 
