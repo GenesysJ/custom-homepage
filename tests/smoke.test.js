@@ -288,6 +288,7 @@ test("runtime homepage files do not reference external image hosts", () => {
   for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
     const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
     assert.doesNotMatch(content, /https?:\/\/(?:freesvg|openclipart)\.org/i);
+    assert.doesNotMatch(content, /https?:\/\/images\.pexels\.com\/photos\//i);
   }
 });
 
