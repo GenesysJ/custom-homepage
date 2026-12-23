@@ -92,7 +92,7 @@ test("local landscape images are served by the homepage and cache without remote
   assert.equal(image.status, 200);
   assert.match(image.headers.get("content-type"), /image\/png/);
   assert.equal(image.headers.get("cache-control"), "public, max-age=86400");
-  assert.deepEqual(Array.from((await image.arrayBuffer()).slice(0,8)), [137,80,78,71,13,10,26,10]);
+  assert.deepEqual(Array.from(new Uint8Array(await image.arrayBuffer()).subarray(0,8)), [137,80,78,71,13,10,26,10]);
 });
 
 test("static resources use revalidation while APIs are never cached", async () => {
