@@ -38,6 +38,6 @@
 - Les 19 illustrations PNG CC0 sont versionnées dans `assets/landscapes/` et distribuées dans l'image Docker.
 - Toutes les images sont locales ; `seasonal.js` ne contient que des chemins `/assets/landscapes/...` de même origine.
 - La CSP n'autorise pas de domaine externe pour les images (`img-src 'self'`).
-- Le service rejoint exclusivement le réseau Docker `orbit-internal` déclaré `internal: true`, sans passerelle de sortie vers Internet. Le port HTTP publié sur l'hôte est conservé.
+- Le service rejoint le réseau Docker `orbit-offline`, un pont dédié avec `com.docker.network.bridge.enable_ip_masquerade=false`. Le port HTTP publié sur l'hôte est conservé, tandis que les connexions sortantes ne sont pas traduites vers l'adresse de l'hôte.
 - Les pages sources CC0 et les informations de provenance sont enregistrées dans `LANDSCAPE_SOURCES.md`.
 - Les tests contrôlent la présence et la signature PNG des 19 fichiers, le service HTTP local, l'absence de référence image externe et la configuration réseau isolée.
