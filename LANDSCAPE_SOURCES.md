@@ -20,7 +20,7 @@ Les 19 illustrations ci-dessous sont des œuvres publiées sur FreeSVG et indiqu
 | Montagnes et cascade d’automne | [FreeSVG](https://freesvg.org/autumn-mountain-landscape-with-waterfall-and-pink-clouds) | `assets/landscapes/autumn-waterfall-mountains.png` | CC0 |
 | Village sous la neige | [FreeSVG](https://freesvg.org/winter-wonderland-snowy-village-with-red-house) | `assets/landscapes/winter-snowy-village.png` | CC0 |
 | Montagnes reflétées dans le lac | [FreeSVG](https://freesvg.org/surreal-lake-reflection-with-mountains) | `assets/landscapes/mirrored-lake-mountains.png` | CC0 |
-| Pont du village | [FreeSVG](https://freesvg.org/rural-landscape-i) | `assets/landscapes/rural-village-bridge.png` | CC0 |
+| Prairie avec arbre et lac | [FreeSVG](https://freesvg.org/green-landscape-with-tree-lake-and-cloudy-sky) | `assets/landscapes/green-landscape-lake-tree.png` | CC0 |
 | Lac alpin au crépuscule | [FreeSVG](https://freesvg.org/snowy-mountain-range-reflected-in-lake-at-dusk) | `assets/landscapes/snowy-mountain-dusk.png` | CC0 |
 | Campagne aux couleurs d’automne | [FreeSVG](https://freesvg.org/fall-nature-landscape-vector-illustration) | `assets/landscapes/autumn-field-trees.png` | CC0 |
 
