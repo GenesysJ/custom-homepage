@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { before, after } = require("node:test");
 const { createServer, getListenHost, normalizeName } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
-const { seasonAt, periodAt, scenePath, chooseSceneVariant, SCENE_VARIANT_COUNT } = require("../seasonal");
+const { seasonAt, periodAt, sceneUrl, sceneTint, sceneSource, chooseSceneVariant, SCENE_LIBRARY, SCENE_VARIANT_COUNT } = require("../seasonal");
 
 let server;
 let origin;
@@ -80,14 +80,14 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /worker-src 'none'/);
-  assert.match(csp, /img-src 'self'/);
-  assert.doesNotMatch(csp, /img-src 'self' data:/);
+  assert.match(csp, /img-src 'self' https:\/\/freesvg\.org/);
+  assert.doesNotMatch(csp, /img-src[^;]*\*/);
+  assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
 });
 
 test("static resources use revalidation while APIs are never cached", async () => {
   const html = await fetch(origin + "/");
-  const scene = await fetch(origin + "/assets/seasonal/spring-day.svg");
   const health = await fetch(origin + "/api/health");
 
   assert.equal(html.headers.get("cache-control"), "no-cache");
@@ -100,7 +100,6 @@ test("static resources use revalidation while APIs are never cached", async () =
     headers: { "If-None-Match": "*" }
   });
   assert.equal(wildcard.status, 304);
-  assert.equal(scene.headers.get("cache-control"), "public, max-age=86400");
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok", service: "orbit-nas-portal" });
@@ -114,9 +113,8 @@ test("HEAD requests return headers without a response body", async () => {
 
 test("asset paths are allow-listed and server source is not exposed", async () => {
   assert.equal((await fetch(origin + "/styles.css")).status, 200);
-  assert.equal((await fetch(origin + "/assets/seasonal/winter-night.svg")).status, 200);
-  assert.equal((await fetch(origin + "/assets/seasonal/spring-day-2.svg")).status, 200);
-  assert.equal((await fetch(origin + "/assets/seasonal/winter-night-3.svg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/favicon.svg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/seasonal/spring-day.svg")).status, 404);
   assert.equal((await fetch(origin + "/server.js")).status, 404);
   assert.equal((await fetch(origin + "/package.json")).status, 404);
   assert.equal((await fetch(origin + "/assets/..%2Fserver.js")).status, 404);
@@ -204,45 +202,34 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
-test("all 128 local seasonal scenes exist and are accessible SVG documents", () => {
-  const seasons = ["spring", "summer", "autumn", "winter"];
-  const periods = ["sunrise", "day", "sunset", "night"];
-  assert.equal(SCENE_VARIANT_COUNT, 8);
-  const titles = new Set();
-  const forbidden = /\b(?:animal|animals|bird|birds|deer|fox|owl|rabbit|duck|horse|horses|sheep|bear|heron|reindeer|canard|renard|cerf|hibou|lapin|mouton|ours|cheval)\b/i;
-  let count = 0;
-  for (const season of seasons) {
-    for (const period of periods) {
-      for (let variant = 0; variant < SCENE_VARIANT_COUNT; variant += 1) {
-        const file = path.join(__dirname, "..", scenePath(season, period, variant));
-        const content = fs.readFileSync(file, "utf8");
-        assert.match(content, /^<svg\s/);
-        assert.match(content, /role="img" aria-labelledby="scene-title scene-desc"/);
-        assert.match(content, /<title id="scene-title">[^<]+<\/title>/);
-        assert.match(content, /<desc id="scene-desc">[^<]+<\/desc>/);
-        assert.match(content, /<\/svg>$/);
-        assert.doesNotMatch(content, forbidden);
-        assert.doesNotMatch(content, /<script|<filter|<animate|\shref=/i);
-        const shapes = (content.match(/<(?:path|circle|rect|ellipse|polygon)\b/g) || []).length;
-        assert.ok(shapes < 70, "scene should stay visually restrained");
-        const title = content.match(/<title id="scene-title">([^<]+)<\/title>/)[1];
-        assert.ok(!titles.has(title), "each scene should have a unique title");
-        titles.add(title);
-        count += 1;
-      }
-    }
+test("landscape image library contains 12 distinct CC0 images from FreeSVG", () => {
+  assert.equal(SCENE_VARIANT_COUNT, 12);
+  assert.equal(SCENE_LIBRARY.length, 12);
+  const ids = new Set(), urls = new Set(), sourceUrls = new Set();
+  for (const scene of SCENE_LIBRARY) {
+    assert.match(scene.id, /^[a-z0-9-]+$/);
+    assert.ok(scene.title.length > 3);
+    assert.match(scene.imageUrl, /^https:\/\/freesvg\.org\/img\/[a-zA-Z0-9._-]+\.png$/);
+    assert.match(scene.sourceUrl, /^https:\/\/freesvg\.org\/[a-z0-9-]+$/);
+    assert.ok(!ids.has(scene.id), "image identifiers must be unique");
+    assert.ok(!urls.has(scene.imageUrl), "image URLs must be unique");
+    assert.ok(!sourceUrls.has(scene.sourceUrl), "source pages must be unique");
+    ids.add(scene.id); urls.add(scene.imageUrl); sourceUrls.add(scene.sourceUrl);
   }
-  assert.equal(count, 128);
-  assert.equal(titles.size, 128);
+  assert.equal(ids.size, 12); assert.equal(urls.size, 12); assert.equal(sourceUrls.size, 12);
 });
 
-test("scene catalogue builds safe paths and selects a different random variant", () => {
-  assert.equal(scenePath("spring", "day", 0), "assets/seasonal/spring-day.svg");
-  assert.equal(scenePath("winter", "night", 7), "assets/seasonal/winter-night-7.svg");
-  assert.throws(() => scenePath("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => scenePath("spring", "day", 8), /variant/);
-  assert.equal(chooseSceneVariant(() => 0.51), 4);
-  assert.equal(chooseSceneVariant(() => 0.51, 4), 5);
+test("scene catalogue validates combinations, returns curated image URLs and applies seasonal tints", () => {
+  assert.equal(sceneUrl("spring", "day", 0), SCENE_LIBRARY[0].imageUrl);
+  assert.equal(sceneUrl("winter", "night", 11), SCENE_LIBRARY[11].imageUrl);
+  assert.equal(sceneSource(0).id, "countryside-farmhouse");
+  assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
+  assert.throws(() => sceneUrl("spring", "day", 12), /variant/);
+  assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
+  assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
+  assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
+  assert.equal(chooseSceneVariant(() => 0.51), 6);
+  assert.equal(chooseSceneVariant(() => 0.51, 6), 7);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 

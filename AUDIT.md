@@ -4,7 +4,7 @@
 
 - Rôle par défaut `user` ; aucun mécanisme navigateur ne permet de s'auto-promouvoir administrateur.
 - Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
-- CSP renforcée : pas d'image distante, frame, worker, média ou objet embarqué ; `nosniff`, DENY, Referrer-Policy sans référent, Permissions-Policy et COOP/CORP.
+- CSP renforcée : images autorisées uniquement depuis `self` et `https://freesvg.org` ; pas de frame, worker, média ou objet embarqué ; `nosniff`, DENY, Referrer-Policy sans référent, Permissions-Policy et COOP/CORP.
 - Bind direct Node limité à `127.0.0.1` par défaut ; exposition Docker de l'hôte limitée à loopback par défaut.
 - Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
 - Conteneur non-root, système de fichiers en lecture seule, toutes les capacités Linux supprimées et limites CPU/RAM/PID.
@@ -21,7 +21,7 @@
 - Le catalogue possède un schéma versionné et un validateur sans dépendance ; les identifiants, catégories, rôles, descriptions et URL sont vérifiés en CI.
 - Les cartes utilisent `textContent`, les liens n'acceptent que HTTP(S) et refusent les identifiants et paramètres de jeton connus.
 - CodeQL analyse le JavaScript/TypeScript lors des PR, des changements sur `main` et chaque semaine ; le SARIF est archivé 14 jours. La publication dans l'onglet Security nécessite que Code scanning soit activé dans les paramètres du dépôt.
-- Les 128 illustrations (8 variantes pour chacune des 16 combinaisons saison/période) sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. La variante reste stable pendant le créneau courant, puis est tirée au hasard au changement de saison/période, sans API météo ni tâche serveur.
+- Les 12 images paysagères externes sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. L'image reste stable pendant le créneau courant, puis un autre visuel est tiré au hasard au changement de saison/période. Les teintes s'adaptent à la saison et à l'heure. Aucun appel météo ni tâche serveur n'est nécessaire.
 - Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI
@@ -33,11 +33,11 @@
 - Test de charge court par 40 requêtes HTTP, réparties sur 4 clients.
 - Validation Docker Compose.
 
-## Revue et qualité des paysages SVG
+## Images paysagères et provenance
 
-- Les 64 anciens fichiers ont été remplacés : les variantes mêlaient parfois des noms et descriptions franco-anglais, des motifs répétés sans fonction, des sujets peu lisibles et plusieurs silhouettes animales approximatives.
-- La collection comporte désormais 128 SVG cohérents, tous titrés et décrits en français avec `role="img"` et `aria-labelledby`.
-- Chaque combinaison saison/période propose 8 compositions reconnaissables : vallée alpine, côte découpée, collines cultivées, lac forestier, gorge rocheuse, plateau vallonné, hameau et chemin de vallée.
-- Aucun animal, silhouette animale, texte décoratif, animation, filtre coûteux ou ressource distante n'est utilisé.
-- La hiérarchie visuelle reste volontairement simple : ciel et lumière, plans de relief, puis un seul élément structurant propre au paysage. La neige n'apparaît qu'en hiver ; l'aube, le jour, le coucher et la nuit ont chacun une lumière distincte.
-- Les tests vérifient les 128 chemins, les titres et descriptions accessibles uniques, l'absence de mots-clés animaliers et la sobriété du nombre de formes SVG.
+- Les illustrations SVG de paysage dessinées dans le dépôt ont été retirées de la homepage.
+- ORBIT affiche désormais 12 PNG originaux sélectionnés sur FreeSVG ; les pages sources et leurs licences CC0 sont listées dans `LANDSCAPE_SOURCES.md`.
+- Les fichiers images sont servis par `https://freesvg.org`. Une connexion Internet et la disponibilité de cet hôte sont requises pour les afficher ; un fond CSS reste visible si une image ne se charge pas.
+- La CSP limite les images externes à cet hôte précis. Les scripts, feuilles de style, appels réseau, polices, médias et autres ressources restent limités à l'origine locale ou bloqués.
+- Un voile de couleur distinct adapte l'ambiance aux quatre saisons et aux quatre moments de la journée sans modifier ni redessiner les œuvres originales.
+- Les tests vérifient les 12 URL distinctes, leur hôte, les pages sources, les combinaisons saison/période, les couleurs de scène et le tirage aléatoire sans répétition immédiate.
