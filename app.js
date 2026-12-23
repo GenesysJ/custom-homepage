@@ -5,7 +5,7 @@ const SENSITIVE_QUERY_KEYS = new Set([
   "token", "access_token", "refresh_token", "api_key", "apikey",
   "x-api-key", "password", "passwd", "secret", "authorization", "auth"
 ]);
-const $ = s => document.querySelector(s), $ = s => [...document.querySelectorAll(s)];
+const $ = s => document.querySelector(s), queryAll = s => [...document.querySelectorAll(s)];
 const storage = {
   get(k,d){try{return localStorage.getItem(k) ?? d}catch{return d}},
   set(k,v){try{localStorage.setItem(k,v)}catch{}}
@@ -26,8 +26,8 @@ const crumbs={all:"allCrumb",favorites:"favCrumb",media:"mediaCrumb",downloads:"
 function text(selector,value){const n=$(selector);if(n)n.textContent=value}
 function translate(){
  document.documentElement.lang=lang;
- $$("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
- $$("[data-i18n-placeholder]").forEach(n=>n.placeholder=t(n.dataset.i18nPlaceholder));
+ queryAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
+ queryAll("[data-i18n-placeholder]").forEach(n=>n.placeholder=t(n.dataset.i18nPlaceholder));
  text("#languageFlag",lang==="fr"?"🇫🇷":"🇬🇧");text("#languageCode",lang.toUpperCase());
  $("#sortSelect").setAttribute("aria-label",lang==="fr"?"Trier les services":"Sort services");
  $("#languageToggle").setAttribute("aria-label",lang==="fr"?"Switch to English":"Passer en français");
@@ -95,7 +95,7 @@ function render(){
  const shown=services.filter(allowed),saved=shown.filter(s=>favorites.has(s.id));
  text("#availableCount",String(shown.length));text("#favoriteStat",String(saved.length));text("#favCount",String(saved.length));text("#pinnedCount",String(saved.length));
  $("#pinnedGrid").replaceChildren(...saved.map(card));$("#favoritesEmpty").hidden=saved.length>0;
- $$(".nav-link").forEach(n=>{
+ queryAll(".nav-link").forEach(n=>{
   const active=n.dataset.view===view;
   n.classList.toggle("active",active);
   if(active)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");
@@ -111,7 +111,7 @@ function greeting(){
  text("#userAvatar",(session.name.trim()[0]||"U").toUpperCase());
  text("#roleName",session.role.toUpperCase());
  $("#adminLock").hidden=session.role==="admin";
- $$("[data-admin-only]").forEach(node=>{node.hidden=session.role!=="admin"});
+ queryAll("[data-admin-only]").forEach(node=>{node.hidden=session.role!=="admin"});
 }
 async function loadSession(){
  try{const r=await fetch("/api/session",{headers:{Accept:"application/json"},cache:"no-store"});if(r.ok){const d=await r.json();session={role:d.role==="admin"?"admin":"user",name:typeof d.name==="string"&&d.name.trim()?d.name.trim().slice(0,40):"Utilisateur"}}}catch{}
@@ -148,7 +148,7 @@ function refreshScene(){
 }
 function stepScene(n){autoScene=false;sceneIndex=(sceneIndex+n+16)%16;manualScene={season:seasons[Math.floor(sceneIndex/4)],period:periods[sceneIndex%4]};refreshScene()}
 function bind(){
- $$(".nav-link").forEach(b=>b.addEventListener("click",()=>{
+ queryAll(".nav-link").forEach(b=>b.addEventListener("click",()=>{
   view=b.dataset.view;category="all";$("#serviceSearch").value="";
   $("#sidebar").classList.remove("open");$("#mobileMenu").setAttribute("aria-expanded","false");
   renderCategories();render();
