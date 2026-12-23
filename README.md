@@ -26,11 +26,11 @@ Prérequis : Docker avec le plugin Compose, ou Node.js 22+.
 docker compose up -d --build
 ```
 
-3. Ouvrez `http://IP-DU-NAS:8088` depuis le NAS.
+3. Depuis le NAS lui-même, ouvrez `http://127.0.0.1:8088`.
 
 Par sécurité, Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
 
-Pour un reverse proxy dans un autre conteneur, préférez un réseau Docker commun et `expose: ["8080"]` plutôt qu'un port hôte accessible à tout le LAN.
+Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Pour un reverse proxy dans un autre conteneur, préférez un réseau Docker commun et `expose: ["8080"]` plutôt qu'un port hôte accessible à tout le LAN.
 
 ### Node.js
 

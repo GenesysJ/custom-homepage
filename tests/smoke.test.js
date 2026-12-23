@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
-const { createServer } = require("../server");
+const { createServer, normalizeName } = require("../server");
 
 let server;
 let origin;
@@ -47,6 +47,11 @@ test("static resources use revalidation while APIs are never cached", async () =
   const health = await fetch(origin + "/api/health");
 
   assert.equal(html.headers.get("cache-control"), "no-cache");
+  assert.ok(html.headers.get("etag"));
+  const notModified = await fetch(origin + "/", {
+    headers: { "If-None-Match": html.headers.get("etag") }
+  });
+  assert.equal(notModified.status, 304);
   assert.equal(scene.headers.get("cache-control"), "public, max-age=86400");
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.status, 200);
@@ -83,9 +88,10 @@ test("trusted proxy names are normalized and limited", async () => {
   const trustedOrigin = await listen(trusted);
   try {
     const response = await fetch(trustedOrigin + "/api/session", {
-      headers: { "X-Portal-Role": "admin", "X-Portal-User": "  NAS\n Admin\u0000 " }
+      headers: { "X-Portal-Role": "admin", "X-Portal-User": "  NAS Admin  " }
     });
     assert.deepEqual(await response.json(), { role: "admin", name: "NAS Admin" });
+    assert.equal(normalizeName("  NAS\n Admin\u0000 "), "NAS Admin");
   } finally {
     await close(trusted);
   }

@@ -3,6 +3,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const ROOT = __dirname;
 const PUBLIC_FILES = new Map([
@@ -145,11 +146,19 @@ function createServer(env = process.env) {
         return;
       }
 
+      const etag = '"' + crypto.createHash("sha256").update(content).digest("base64url") + '"' ;
+      const cacheControl = isAsset ? "public, max-age=86400" : "no-cache";
+
+      if (request.headers["if-none-match"] === etag) {
+        response.writeHead(304, { "Cache-Control": cacheControl, ETag: etag });
+        response.end();
+        return;
+      }
+
       response.writeHead(200, {
-        "Cache-Control": isAsset
-          ? "public, max-age=86400"
-          : "no-cache",
-        "Content-Type": MIME_TYPES[path.extname(absolutePath)] || "application/octet-stream"
+        "Cache-Control": cacheControl,
+        "Content-Type": MIME_TYPES[path.extname(absolutePath)] || "application/octet-stream",
+        ETag: etag
       });
 
       if (request.method === "HEAD") response.end();
