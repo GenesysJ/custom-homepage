@@ -32,7 +32,7 @@ docker compose up -d --build
 
 Dans le conteneur, Node écoute sur `0.0.0.0`, mais Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
 
-Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Le conteneur est rattaché à un réseau Docker `internal: true` : il ne dispose d'aucune route de sortie vers Internet. Le port publié reste accessible depuis l'hôte ; un reverse proxy dans un autre conteneur doit rejoindre aussi le réseau `orbit-internal`.
+Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Le conteneur utilise un pont Docker dédié avec le masquerading IP désactivé : ses connexions sortantes ne sont pas traduites vers l'adresse publique de l'hôte et ne peuvent pas établir de session Internet. Le port publié sur l'hôte reste disponible. Un reverse proxy dans un autre conteneur doit rejoindre aussi le réseau `orbit-offline`.
 
 ### Node.js
 
@@ -97,7 +97,7 @@ Par défaut, `GET /api/session` renvoie un utilisateur standard. Pour activer l'
 
 Dans ce mode, retirez le port publié directement et utilisez un réseau Docker privé avec `expose: ["8080"]`. Ne faites jamais confiance à ces en-têtes si les clients peuvent atteindre le conteneur directement.
 
-Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les fichiers d'interface sont revalidés. La CSP ne permet que des images de même origine (`img-src 'self'`). Le réseau Docker `orbit-internal` est déclaré interne et ne fournit pas de passerelle Internet au conteneur. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
+Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les fichiers d'interface sont revalidés. La CSP ne permet que des images de même origine (`img-src 'self'`). Le réseau Docker `orbit-offline` désactive le masquerading IP sortant afin que les connexions du conteneur ne puissent pas atteindre Internet. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
 
 ## Publication Docker automatique sur GHCR
 
