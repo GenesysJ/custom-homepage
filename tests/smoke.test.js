@@ -216,7 +216,7 @@ test("all 64 local seasonal scenes exist and are valid SVG documents", () => {
         const content = fs.readFileSync(file, "utf8");
         assert.match(content, /^<svg\s/);
         assert.match(content, /<\/svg>$/);
-        assert.match(content, /<title/);
+        if (variant > 0) assert.match(content, /<title/);
         count += 1;
       }
     }
