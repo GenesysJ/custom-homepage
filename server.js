@@ -29,6 +29,12 @@ function getListenHost(env = process.env) {
   return configured || "127.0.0.1";
 }
 
+function getListenHost(env = process.env) {
+  const configured = typeof env.HOST === "string" ? env.HOST.trim() : "";
+  // Safe for a direct Node.js launch; Docker explicitly overrides HOST internally.
+  return configured || "127.0.0.1";
+}
+
 function normalizeName(value, fallback = "Utilisateur") {
   const clean = String(value || "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
