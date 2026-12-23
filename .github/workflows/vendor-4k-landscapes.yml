@@ -133,4 +133,6 @@ jobs:
             exit 0
           fi
           git commit -m 'Vendor 20 full-width 4K landscape photographs'
+          # Rebase if another repository edit landed while the photo originals were downloading.
+          git pull --rebase origin "${{ github.ref_name }}"
           git push origin "HEAD:${{ github.ref_name }}"
