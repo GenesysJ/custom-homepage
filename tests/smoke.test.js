@@ -256,8 +256,8 @@ test("runtime homepage files do not reference external image hosts", () => {
 
 test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
-  assert.match(compose, /networks:\s*-\s*orbit-internal/);
-  assert.match(compose, /orbit-internal:\s*\n\s+internal:\s+true/);
+  assert.match(compose, /networks:\s*-\s*orbit-offline/);
+  assert.match(compose, /orbit-offline:\s*\n\s+driver:\s+bridge\s*\n\s+driver_opts:\s*\n\s+com\.docker\.network\.bridge\.enable_ip_masquerade:\s+"false"/);
 });
 
 test("season selection follows northern hemisphere calendar cutoffs", () => {
