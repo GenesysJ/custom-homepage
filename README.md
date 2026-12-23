@@ -9,7 +9,7 @@
 - Interface claire / sombre, navigation mobile et recherche instantanée.
 - Catalogue configurable, catégories, tri alphabétique et favoris.
 - Navigation d'administration masquée aux sessions utilisateur standard.
-- Décor dynamique : 4 saisons × 4 moments du jour, scènes SVG locales, aperçu manuel et mode automatique.
+- Décor dynamique : 4 saisons × 4 moments du jour, 4 illustrations SVG locales par combinaison (64 scènes), aperçu manuel et mode automatique.
 - Choix de l'hémisphère nord ou sud, sans API météo ni ressource tierce.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
@@ -58,7 +58,7 @@ Les badges en haut de ce README reflètent automatiquement le dernier résultat 
 
 ## Décor saisonnier automatique
 
-Le décor est **automatique dès l'ouverture** : ORBIT sélectionne l'une des 16 illustrations SVG locales selon la date et l'heure **du navigateur de chaque visiteur**. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard l'une des 4 illustrations SVG locales correspondant à la saison et à l'heure **du navigateur de chaque visiteur**, soit 64 scènes au total. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
 
 La saison est recalculée chaque minute à partir du calendrier local. Dans l'hémisphère nord, les repères calendaires sont :
 
@@ -86,7 +86,7 @@ Configuration dans `config.js` :
 seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
-Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel ; les boutons `‹` et `›` permettent de parcourir les 16 scènes. Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
+Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel ; chaque combinaison dispose de 4 variantes : certains décors restent de vastes paysages, d’autres ajoutent des éléments originaux (montgolfière, oiseaux, puits, hameaux, animaux, moulins, ponts, phares, cabanes…). Les boutons `‹` et `›` permettent de parcourir les 16 combinaisons, avec une variante aléatoire à chaque étape. Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
 
 ## Ajouter un service
 
@@ -149,4 +149,4 @@ Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32
 
 ## Personnalisation
 
-Le fichier `config.js` contient les services et préférences. Les paysages SVG sont dans `assets/seasonal/` et peuvent être remplacés en conservant leurs noms.
+Le fichier `config.js` contient les services et préférences. Les 64 paysages SVG sont dans `assets/seasonal/` : chaque combinaison utilise le fichier historique (variante 0) et trois variantes suffixées `-1`, `-2` et `-3`. Pour enrichir la collection, adaptez `SCENE_VARIANT_COUNT` et les tests associés.

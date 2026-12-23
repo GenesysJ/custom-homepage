@@ -121,10 +121,10 @@ async function loadSession(){
 const seasons=["spring","summer","autumn","winter"],periods=["sunrise","day","sunset","night"];
 const labels={fr:{spring:"Printemps",summer:"Été",autumn:"Automne",winter:"Hiver",sunrise:"Aube",day:"Pique-nique",sunset:"Coucher du soleil",night:"Nuit étoilée"},en:{spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",sunrise:"Sunrise",day:"Picnic time",sunset:"Sunset",night:"Starry night"}};
 const emoji={sunrise:"🌅",day:"🧺",sunset:"🌇",night:"🌌"};
-let autoScene=true,sceneIndex=0,manualScene=null;
-function applyScene(s,p){
- const hero=$("#heroImage"),key=s+"-"+p;
- if(hero.dataset.scene!==key){hero.style.setProperty("--scene-image",'url("/assets/seasonal/'+key+'.svg")');hero.dataset.scene=key;hero.classList.remove("scene-arrive");requestAnimationFrame(()=>hero.classList.add("scene-arrive"))}
+let autoScene=true,sceneIndex=0,manualScene=null,currentSceneKey="",currentSceneVariant=-1;
+function applyScene(s,p,variant){
+ const hero=$("#heroImage"),key=s+"-"+p,sceneKey=key+"-"+variant;
+ if(hero.dataset.scene!==sceneKey){hero.style.setProperty("--scene-image",'url("/'+seasonal.scenePath(s,p,variant)+'")');hero.dataset.scene=sceneKey;hero.classList.remove("scene-arrive");requestAnimationFrame(()=>hero.classList.add("scene-arrive"))}
  text("#sceneIcon",emoji[p]);text("#scenePeriod",labels[lang][p]);text("#sceneSeason",labels[lang][s]);
  text("#sceneClock",new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
  text("#sceneAuto",autoScene?"AUTO":(lang==="fr"?"MANUEL":"MANUAL"));
@@ -133,11 +133,16 @@ function applyScene(s,p){
   ?(lang==="fr"?"Changement automatique activé":"Automatic scene changes enabled")
   :(lang==="fr"?"Revenir au décor automatique":"Return to automatic scenes");
 }
-function refreshScene(){
+function refreshScene(forceRandom=false){
  if(cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.enabled===false)return;
  const d=new Date(),s=seasonal.seasonAt(d,cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.hemisphere||"north"),p=seasonal.periodAt(d);
  if(autoScene){manualScene={season:s,period:p};sceneIndex=seasons.indexOf(s)*4+periods.indexOf(p)}
- const chosen=manualScene||{season:s,period:p};applyScene(chosen.season,chosen.period);
+ const chosen=manualScene||{season:s,period:p},key=chosen.season+"-"+chosen.period;
+ if(forceRandom||key!==currentSceneKey){
+  currentSceneVariant=seasonal.chooseSceneVariant(Math.random,key===currentSceneKey?currentSceneVariant:-1);
+  currentSceneKey=key;
+ }
+ applyScene(chosen.season,chosen.period,currentSceneVariant);
 }
 function stepScene(n){autoScene=false;sceneIndex=(sceneIndex+n+16)%16;manualScene={season:seasons[Math.floor(sceneIndex/4)],period:periods[sceneIndex%4]};refreshScene()}
 function bind(){
@@ -159,7 +164,7 @@ function bind(){
    $("#sidebar").classList.remove("open");$("#mobileMenu").setAttribute("aria-expanded","false");
   }
  });
- $("#sceneAuto").addEventListener("click",()=>{autoScene=!autoScene;if(autoScene)manualScene=null;refreshScene()});
+ $("#sceneAuto").addEventListener("click",()=>{autoScene=!autoScene;if(autoScene)manualScene=null;refreshScene(autoScene)});
  $("#scenePrev").addEventListener("click",()=>stepScene(-1));$("#sceneNext").addEventListener("click",()=>stepScene(1));
  document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#serviceSearch").focus()}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#serviceSearch").focus()}if(e.key==="Escape"){$("#sidebar").classList.remove("open");$("#mobileMenu").setAttribute("aria-expanded","false")}});
 }

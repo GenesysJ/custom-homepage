@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { before, after } = require("node:test");
 const { createServer, getListenHost, normalizeName } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
-const { seasonAt, periodAt } = require("../seasonal");
+const { seasonAt, periodAt, scenePath, chooseSceneVariant, SCENE_VARIANT_COUNT } = require("../seasonal");
 
 let server;
 let origin;
@@ -115,6 +115,8 @@ test("HEAD requests return headers without a response body", async () => {
 test("asset paths are allow-listed and server source is not exposed", async () => {
   assert.equal((await fetch(origin + "/styles.css")).status, 200);
   assert.equal((await fetch(origin + "/assets/seasonal/winter-night.svg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/seasonal/spring-day-2.svg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/seasonal/winter-night-3.svg")).status, 200);
   assert.equal((await fetch(origin + "/server.js")).status, 404);
   assert.equal((await fetch(origin + "/package.json")).status, 404);
   assert.equal((await fetch(origin + "/assets/..%2Fserver.js")).status, 404);
@@ -202,17 +204,34 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
-test("all sixteen local seasonal scenes exist and are valid SVG documents", () => {
+test("all 64 local seasonal scenes exist and are valid SVG documents", () => {
   const seasons = ["spring", "summer", "autumn", "winter"];
   const periods = ["sunrise", "day", "sunset", "night"];
+  assert.equal(SCENE_VARIANT_COUNT, 4);
+  let count = 0;
   for (const season of seasons) {
     for (const period of periods) {
-      const file = path.join(__dirname, "..", "assets", "seasonal", season + "-" + period + ".svg");
-      const content = fs.readFileSync(file, "utf8");
-      assert.match(content, /^<svg\s/);
-      assert.match(content, /<\/svg>$/);
+      for (let variant = 0; variant < SCENE_VARIANT_COUNT; variant += 1) {
+        const file = path.join(__dirname, "..", scenePath(season, period, variant));
+        const content = fs.readFileSync(file, "utf8");
+        assert.match(content, /^<svg\s/);
+        assert.match(content, /<\/svg>$/);
+        if (variant > 0) assert.match(content, /<title/);
+        count += 1;
+      }
     }
   }
+  assert.equal(count, 64);
+});
+
+test("scene catalogue builds safe paths and selects a different random variant", () => {
+  assert.equal(scenePath("spring", "day", 0), "assets/seasonal/spring-day.svg");
+  assert.equal(scenePath("winter", "night", 3), "assets/seasonal/winter-night-3.svg");
+  assert.throws(() => scenePath("../spring", "day", 0), /Unknown season/);
+  assert.throws(() => scenePath("spring", "day", 4), /variant/);
+  assert.equal(chooseSceneVariant(() => 0.51), 2);
+  assert.equal(chooseSceneVariant(() => 0.51, 2), 3);
+  assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
 test("season selection follows northern hemisphere calendar cutoffs", () => {
