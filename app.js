@@ -1,0 +1,125 @@
+(() => {
+"use strict";
+const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const storage = {
+  get(k,d){try{return localStorage.getItem(k) ?? d}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,v)}catch{}}
+};
+const lex = {
+fr:{workspace:"ESPACE",management:"GESTION",navHome:"Accueil",navFavorites:"Favoris",navMedia:"Média & photos",navAutomation:"Automatisation",navDownloads:"Téléchargements",navSecurity:"Sécurité",navAdmin:"Zone admin",navInfrastructure:"Infrastructure",privateSpace:"Espace privé",privateSpaceDesc:"Accès selon vos droits",portalReady:"Portail prêt",breadcrumbHome:"Accueil",heroEyebrow:"VOTRE UNIVERS NUMÉRIQUE",heroLine1:"Tout votre monde.",heroLine2:"Un seul portail.",heroDescription:"Vos médias, vos outils et votre cloud privé — réunis dans une expérience simple et élégante.",heroMeta:"Votre NAS, à portée de clic.",welcomeBack:"BON RETOUR",morning:"Bonjour",afternoon:"Bon après-midi",evening:"Bonsoir",welcomeSubtitle:"Tout est prêt. Où souhaitez-vous aller ?",availableServices:"Services accessibles",yourFavorites:"Vos favoris",searchPlaceholder:"Rechercher un service…",filterBy:"TRIER PAR",sortRecommended:"Recommandés",sortAZ:"A → Z",curated:"VOTRE SÉLECTION",pinnedTitle:"Vos favoris",catalogEyebrow:"VOTRE ÉCOSYSTÈME",serviceSubtitle:"Un accès direct à vos applications personnelles.",emptyTitle:"Aucun service trouvé",emptyText:"Essayez un autre mot-clé ou changez de catégorie.",emptyFavoritesTitle:"Pas encore de favoris",emptyFavoritesText:"Utilisez l'étoile sur une carte pour l'ajouter ici.",adminCalloutTitle:"Espace réservé aux administrateurs",adminCalloutText:"Les outils de gestion sont masqués pour cette session.",footerText:"Conçu pour votre cloud privé.",footerSecure:"Accès configurés dans votre infrastructure",categoryAll:"Tout",categoryMedia:"Média",categoryDownloads:"Téléchargements",categoryAutomation:"Automatisation",categorySecurity:"Sécurité",categoryInfrastructure:"Infrastructure",categoryAdmin:"Administration",open:"Ouvrir",favoriteAdd:"Ajouter aux favoris",favoriteRemove:"Retirer des favoris",allCrumb:"Tous les services",favCrumb:"Favoris",mediaCrumb:"Média & photos",automationCrumb:"Automatisation",downloadsCrumb:"Téléchargements",securityCrumb:"Sécurité",adminCrumb:"Zone admin",infraCrumb:"Infrastructure",restricted:"Accès administrateur requis",noUrl:"URL à configurer"},
+en:{workspace:"WORKSPACE",management:"MANAGEMENT",navHome:"Home",navFavorites:"Favorites",navMedia:"Media & photos",navAutomation:"Automation",navDownloads:"Downloads",navSecurity:"Security",navAdmin:"Admin area",navInfrastructure:"Infrastructure",privateSpace:"Private space",privateSpaceDesc:"Access based on your role",portalReady:"Portal ready",breadcrumbHome:"Home",heroEyebrow:"YOUR DIGITAL UNIVERSE",heroLine1:"Your whole world.",heroLine2:"One portal.",heroDescription:"Your media, tools and private cloud — together in one simple, elegant experience.",heroMeta:"Your NAS, one click away.",welcomeBack:"WELCOME BACK",morning:"Good morning",afternoon:"Good afternoon",evening:"Good evening",welcomeSubtitle:"Everything is ready. Where would you like to go?",availableServices:"Available services",yourFavorites:"Your favorites",searchPlaceholder:"Search a service…",filterBy:"SORT BY",sortRecommended:"Recommended",sortAZ:"A → Z",curated:"YOUR COLLECTION",pinnedTitle:"Your favorites",catalogEyebrow:"YOUR ECOSYSTEM",serviceSubtitle:"Direct access to your personal applications.",emptyTitle:"No service found",emptyText:"Try another keyword or choose another category.",emptyFavoritesTitle:"No favorites yet",emptyFavoritesText:"Use the star on a card to save it here.",adminCalloutTitle:"Administrator area",adminCalloutText:"Management tools are hidden for this session.",footerText:"Made for your private cloud.",footerSecure:"Access is configured in your infrastructure",categoryAll:"All",categoryMedia:"Media",categoryDownloads:"Downloads",categoryAutomation:"Automation",categorySecurity:"Security",categoryInfrastructure:"Infrastructure",categoryAdmin:"Administration",open:"Open",favoriteAdd:"Add to favorites",favoriteRemove:"Remove from favorites",allCrumb:"All services",favCrumb:"Favorites",mediaCrumb:"Media & photos",automationCrumb:"Automation",downloadsCrumb:"Downloads",securityCrumb:"Security",adminCrumb:"Admin area",infraCrumb:"Infrastructure",restricted:"Administrator access required",noUrl:"Configure URL"}
+};
+let lang = storage.get("orbit-language","fr")==="en"?"en":"fr";
+let theme = storage.get("orbit-theme","dark")==="light"?"light":"dark";
+let view="all", category="all", session={role:"user",name:"Utilisateur"};
+let favorites=new Set();
+try{const v=JSON.parse(storage.get("orbit-favorites","[]"));if(Array.isArray(v))favorites=new Set(v.filter(x=>typeof x==="string"))}catch{}
+const t=k=>lex[lang][k]||k;
+const categoryIds=["all","media","downloads","automation","security","infrastructure"];
+const viewCategories={media:"media",downloads:"downloads",automation:"automation",security:"security",infrastructure:"infrastructure"};
+const crumbs={all:"allCrumb",favorites:"favCrumb",media:"mediaCrumb",downloads:"downloadsCrumb",automation:"automationCrumb",security:"securityCrumb",admin:"adminCrumb",infrastructure:"infraCrumb"};
+function text(selector,value){const n=$(selector);if(n)n.textContent=value}
+function translate(){
+ document.documentElement.lang=lang;
+ $$("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
+ $$("[data-i18n-placeholder]").forEach(n=>n.placeholder=t(n.dataset.i18nPlaceholder));
+ text("#languageFlag",lang==="fr"?"🇫🇷":"🇬🇧");text("#languageCode",lang.toUpperCase());
+ $("#sortSelect").setAttribute("aria-label",lang==="fr"?"Trier les services":"Sort services");
+ renderCategories();render();refreshScene();greeting();
+}
+function setTheme(){document.documentElement.dataset.theme=theme;text("#themeGlyph",theme==="dark"?"☼":"☾");storage.set("orbit-theme",theme)}
+function urlFor(raw){
+ if(typeof raw!=="string"||!raw.trim())return "";
+ try{const u=new URL(raw.replaceAll("{NAS_HOST}",String(cfg.nasHost||"nas.local")));return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}
+}
+function allowed(s){return (Array.isArray(s.roles)?s.roles:["user"]).includes(session.role)||(session.role==="admin"&&(s.roles||[]).includes("user"))}
+function listServices(){
+ let list=services.filter(allowed);
+ if(view==="favorites")list=list.filter(s=>favorites.has(s.id));
+ else if(view==="admin"&&session.role!=="admin")list=[];
+ else if(viewCategories[view])list=list.filter(s=>s.category===viewCategories[view]);
+ else if(view==="all"&&category!=="all")list=list.filter(s=>s.category===category);
+ const q=$("#serviceSearch").value.trim().toLocaleLowerCase(lang);
+ if(q)list=list.filter(s=>[s.name,s.id,s.description&&s.description[lang],s.category].filter(Boolean).join(" ").toLocaleLowerCase(lang).includes(q));
+ if($("#sortSelect").value==="az")list=[...list].sort((a,b)=>a.name.localeCompare(b.name,lang));
+ return list;
+}
+function card(s){
+ const el=document.createElement("article");el.className="service-card";
+ el.style.setProperty("--service-accent",/^#[0-9a-f]{6}$/i.test(s.accent||"")?s.accent:"#9b8cff");
+ const top=document.createElement("div");top.className="card-top";
+ const icon=document.createElement("span");icon.className="service-icon";icon.textContent=s.icon||"✦";
+ const cat=document.createElement("small");cat.className="service-category";cat.textContent=t("category"+(s.category||"all").charAt(0).toUpperCase()+(s.category||"all").slice(1));top.append(icon,cat);
+ const title=document.createElement("h4");title.textContent=s.name;
+ const desc=document.createElement("p");desc.textContent=(s.description&&s.description[lang])||"";
+ const actions=document.createElement("div");actions.className="service-actions";
+ const href=urlFor(s.url),open=document.createElement(href?"a":"span");open.className="open-service";open.textContent=href?t("open")+" ↗":t("noUrl");
+ if(href){open.href=href;open.target="_blank";open.rel="noopener noreferrer"}else open.classList.add("disabled");
+ const fav=document.createElement("button");fav.className="favorite-button"+(favorites.has(s.id)?" is-favorite":"");fav.type="button";fav.textContent=favorites.has(s.id)?"★":"☆";fav.title=favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd");fav.setAttribute("aria-pressed",String(favorites.has(s.id)));fav.addEventListener("click",()=>toggleFavorite(s.id));
+ actions.append(open,fav);el.append(top,title,desc,actions);return el;
+}
+function renderCategories(){
+ const strip=$("#categoryStrip");strip.replaceChildren();strip.hidden=view!=="all";if(strip.hidden)return;
+ categoryIds.forEach(id=>{const b=document.createElement("button");b.className="category-chip"+(category===id?" active":"");b.type="button";b.textContent=t("category"+id.charAt(0).toUpperCase()+id.slice(1));b.setAttribute("aria-pressed",String(category===id));b.addEventListener("click",()=>{category=id;renderCategories();render()});strip.append(b)});
+}
+function render(){
+ const list=listServices(),isFav=view==="favorites";
+ $("#favoritesSection").hidden=!isFav;$("#servicesSection").hidden=isFav;
+ $("#adminCallout").hidden=!(view==="admin"&&session.role!=="admin");
+ text("#servicesHeading",t(crumbs[view]||"allCrumb"));text("#servicesSubtitle",view==="all"?t("serviceSubtitle"):"");
+ text("#currentCrumb",t(crumbs[view]||"allCrumb"));
+ $("#serviceGrid").replaceChildren(...list.map(card));$("#emptyState").hidden=list.length>0||isFav||(view==="admin"&&session.role!=="admin");
+ text("#servicesCount",String(list.length));
+ const shown=services.filter(allowed),saved=shown.filter(s=>favorites.has(s.id));
+ text("#availableCount",String(shown.length));text("#favoriteStat",String(saved.length));text("#favCount",String(saved.length));text("#pinnedCount",String(saved.length));
+ $("#pinnedGrid").replaceChildren(...saved.map(card));$("#favoritesEmpty").hidden=saved.length>0;
+ $$(".nav-link").forEach(n=>n.classList.toggle("active",n.dataset.view===view));
+}
+function toggleFavorite(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);storage.set("orbit-favorites",JSON.stringify([...favorites]));render();notify(lang==="fr"?"Favoris mis à jour":"Favorites updated")}
+let toastTimer;
+function notify(s){const el=$("#toast");el.textContent=s;el.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("visible"),2200)}
+function greeting(){const h=new Date().getHours();text("#greeting",t(h<12?"morning":h<18?"afternoon":"evening"));text("#welcomeName",session.name);text("#userAvatar",(session.name.trim()[0]||"U").toUpperCase());text("#roleName",session.role.toUpperCase());$("#adminLock").hidden=session.role==="admin"}
+async function loadSession(){
+ try{const r=await fetch("/api/session",{headers:{Accept:"application/json"},cache:"no-store"});if(r.ok){const d=await r.json();session={role:d.role==="admin"?"admin":"user",name:typeof d.name==="string"&&d.name.trim()?d.name.trim().slice(0,40):"Utilisateur"}}}catch{}
+ greeting();render();
+}
+const seasons=["spring","summer","autumn","winter"],periods=["sunrise","day","sunset","night"];
+const labels={fr:{spring:"Printemps",summer:"Été",autumn:"Automne",winter:"Hiver",sunrise:"Aube",day:"Pique-nique",sunset:"Coucher du soleil",night:"Nuit étoilée"},en:{spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",sunrise:"Sunrise",day:"Picnic time",sunset:"Sunset",night:"Starry night"}};
+const emoji={sunrise:"🌅",day:"🧺",sunset:"🌇",night:"🌌"};
+let autoScene=true,sceneIndex=0,manualScene=null;
+function seasonAt(d,hemisphere){
+ const m=d.getMonth()+1,n=d.getDate();let s;
+ if((m===3&&n>=20)||m===4||m===5||(m===6&&n<21))s="spring";
+ else if((m===6&&n>=21)||m===7||m===8||(m===9&&n<23))s="summer";
+ else if((m===9&&n>=23)||m===10||m===11||(m===12&&n<21))s="autumn";else s="winter";
+ return hemisphere==="south"?({spring:"autumn",summer:"winter",autumn:"spring",winter:"summer"})[s]:s;
+}
+function periodAt(d){const h=d.getHours();return h>=5&&h<10?"sunrise":h>=10&&h<17?"day":h>=17&&h<21?"sunset":"night"}
+function applyScene(s,p){
+ const hero=$("#heroImage"),key=s+"-"+p;
+ if(hero.dataset.scene!==key){hero.style.setProperty("--scene-image",'url("/assets/seasonal/'+key+'.svg")');hero.dataset.scene=key;hero.classList.remove("scene-arrive");requestAnimationFrame(()=>hero.classList.add("scene-arrive"))}
+ text("#sceneIcon",emoji[p]);text("#scenePeriod",labels[lang][p]);text("#sceneSeason",labels[lang][s]);
+ text("#sceneClock",new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
+ text("#sceneAuto",autoScene?"AUTO":(lang==="fr"?"MANUEL":"MANUAL"));$("#sceneAuto").setAttribute("aria-pressed",String(autoScene));
+}
+function refreshScene(){
+ if(cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.enabled===false)return;
+ const d=new Date(),s=seasonAt(d,cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.hemisphere||"north"),p=periodAt(d);
+ if(autoScene){manualScene={season:s,period:p};sceneIndex=seasons.indexOf(s)*4+periods.indexOf(p)}
+ const chosen=manualScene||{season:s,period:p};applyScene(chosen.season,chosen.period);
+}
+function stepScene(n){autoScene=false;sceneIndex=(sceneIndex+n+16)%16;manualScene={season:seasons[Math.floor(sceneIndex/4)],period:periods[sceneIndex%4]};refreshScene()}
+function bind(){
+ $$(".nav-link").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.view;category="all";$("#serviceSearch").value="";$("#sidebar").classList.remove("open");renderCategories();render();if(view==="admin"&&session.role!=="admin")notify(t("restricted"))}));
+ $("#serviceSearch").addEventListener("input",render);$("#sortSelect").addEventListener("change",render);
+ $("#languageToggle").addEventListener("click",()=>{lang=lang==="fr"?"en":"fr";storage.set("orbit-language",lang);translate();setTheme()});
+ $("#themeToggle").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";setTheme()});
+ $("#mobileMenu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+ $("#sceneAuto").addEventListener("click",()=>{autoScene=!autoScene;if(autoScene)manualScene=null;refreshScene()});
+ $("#scenePrev").addEventListener("click",()=>stepScene(-1));$("#sceneNext").addEventListener("click",()=>stepScene(1));
+ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#serviceSearch").focus()}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#serviceSearch").focus()}if(e.key==="Escape")$("#sidebar").classList.remove("open")});
+}
+function init(){setTheme();translate();bind();loadSession();refreshScene();greeting();setInterval(()=>{refreshScene();greeting()},60000);render()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
