@@ -9,8 +9,8 @@
 - Interface claire / sombre, navigation mobile et recherche instantanée.
 - Catalogue configurable, catégories, tri alphabétique et favoris.
 - Navigation d'administration masquée aux sessions utilisateur standard.
-- Décor dynamique : 4 saisons × 4 moments du jour, 8 illustrations SVG locales par combinaison (128 scènes), aperçu manuel et mode automatique.
-- Choix de l'hémisphère nord ou sud, sans API météo ni ressource tierce.
+- Décor dynamique : 12 véritables illustrations paysagères sous licence CC0, sélection aléatoire selon la saison et l'heure ; aperçu manuel et mode automatique.
+- Choix de l'hémisphère nord ou sud, sans API météo ; les images sont hébergées par FreeSVG et nécessitent une connexion Internet.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
 - Publication multi-architecture GHCR à chaque tag Git de version.
@@ -56,9 +56,11 @@ Les badges en haut de ce README reflètent automatiquement le dernier résultat 
 - **CI** : vérifie la syntaxe, le catalogue de services, les tests unitaires et HTTP, construit l'image Docker, lance un test sous les limites CPU/RAM d'ORBIT et valide Docker Compose.
 - **CodeQL** : analyse statiquement le JavaScript/TypeScript lors des pull requests, des mises à jour de `main` et chaque semaine. Le rapport SARIF est conservé comme artefact GitHub Actions pendant 14 jours. La publication des alertes dans l'onglet *Security* nécessite l'activation de *Code scanning* dans les paramètres du dépôt.
 
-## Décor saisonnier automatique
+## Décor paysager automatique
 
-Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard l'une des 8 illustrations SVG locales correspondant à la saison et à l'heure **du navigateur de chaque visiteur**, soit 128 scènes au total. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard parmi 12 véritables illustrations paysagères publiées sur FreeSVG sous licence CC0. Les images couvrent des ambiances de campagne, de hameau, de montagne, de lac, de forêt et de littoral, dans un style d'illustration plat et coloré.
+
+Le visuel sélectionné reste stable pendant le créneau courant. La lumière et une légère teinte de couleur évoluent selon la saison et le moment de la journée du navigateur. Les images originales ne sont ni dessinées ni générées par le projet : elles sont chargées depuis `freesvg.org`. Une connexion Internet est donc nécessaire pour les afficher ; en cas d'indisponibilité du site, le panneau conserve son fond de secours.
 
 La saison est recalculée chaque minute à partir du calendrier local. Dans l'hémisphère nord, les repères calendaires sont :
 
@@ -76,9 +78,9 @@ La scène quotidienne suit également l'heure locale :
 | Scène | Plage horaire |
 | --- | --- |
 | Aube | 05:00–09:59 |
-| Journée / pique-nique | 10:00–16:59 |
+| Journée | 10:00–16:59 |
 | Coucher du soleil | 17:00–20:59 |
-| Nuit étoilée | 21:00–04:59 |
+| Nuit | 21:00–04:59 |
 
 Configuration dans `config.js` :
 
@@ -86,7 +88,7 @@ Configuration dans `config.js` :
 seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
-Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel ; chaque combinaison dispose de 8 variantes : les huit variantes privilégient des paysages lisibles et réellement différents (montagnes, littoral, champs, lacs, gorges, plateaux, hameaux et chemins), sans animaux ni accessoires décoratifs superflus. Les boutons `‹` et `›` permettent de parcourir les 16 combinaisons, avec une variante aléatoire à chaque étape. Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
+Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel. Les boutons `‹` et `›` permettent de parcourir les 16 combinaisons saison/période ; chaque changement tire une autre image au hasard. Les œuvres originales et leurs pages de licence sont listées dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md). Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
 
 ## Ajouter un service
 
@@ -113,7 +115,7 @@ Par défaut, `GET /api/session` renvoie un utilisateur standard. Pour activer l'
 
 Dans ce mode, retirez le port publié directement et utilisez un réseau Docker privé avec `expose: ["8080"]`. Ne faites jamais confiance à ces en-têtes si les clients peuvent atteindre le conteneur directement.
 
-Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les scènes statiques disposent d'un cache d'une journée, tandis que les fichiers d'interface sont revalidés. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
+Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les fichiers d'interface sont revalidés. La CSP n'autorise les images externes que depuis `https://freesvg.org`, sans ouvrir les scripts, les connexions ou les autres ressources à des domaines tiers. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
 
 ## Publication Docker automatique sur GHCR
 
@@ -149,4 +151,4 @@ Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32
 
 ## Personnalisation
 
-Le fichier `config.js` contient les services et préférences. Les 128 paysages SVG sont dans `assets/seasonal/` : chaque combinaison utilise le fichier principal (variante 0) et sept variantes suffixées de `-1` à `-7`. Les huit compositions sont distinctes : vallée alpine, côte, collines cultivées, lac forestier, gorge rocheuse, plateau, hameau et chemin de vallée. Les scènes sont volontairement sobres, sans animaux ni décoration flottante ; les couleurs, la lumière, la neige et le ciel suivent la saison et l'heure.
+Le fichier `config.js` contient les services et préférences. La bibliothèque de 12 images est définie dans `seasonal.js` ; les liens des œuvres et leurs pages de licence sont conservés dans `LANDSCAPE_SOURCES.md`. ORBIT utilise les PNG originaux hébergés sur FreeSVG et ne dessine ni ne recrée ses propres illustrations.

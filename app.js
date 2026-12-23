@@ -119,19 +119,30 @@ async function loadSession(){
  greeting();render();
 }
 const seasons=["spring","summer","autumn","winter"],periods=["sunrise","day","sunset","night"];
-const labels={fr:{spring:"Printemps",summer:"Été",autumn:"Automne",winter:"Hiver",sunrise:"Aube",day:"Pique-nique",sunset:"Coucher du soleil",night:"Nuit étoilée"},en:{spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",sunrise:"Sunrise",day:"Picnic time",sunset:"Sunset",night:"Starry night"}};
+const labels={fr:{spring:"Printemps",summer:"Été",autumn:"Automne",winter:"Hiver",sunrise:"Aube",day:"Journée",sunset:"Coucher du soleil",night:"Nuit"},en:{spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",sunrise:"Sunrise",day:"Daytime",sunset:"Sunset",night:"Night"}};
 const emoji={sunrise:"🌅",day:"🧺",sunset:"🌇",night:"🌌"};
 let autoScene=true,sceneIndex=0,manualScene=null,currentSceneKey="",currentSceneVariant=-1;
 function applyScene(s,p,variant){
- const hero=$("#heroImage"),key=s+"-"+p,sceneKey=key+"-"+variant;
- if(hero.dataset.scene!==sceneKey){hero.style.setProperty("--scene-image",'url("/'+seasonal.scenePath(s,p,variant)+'")');hero.dataset.scene=sceneKey;hero.classList.remove("scene-arrive");requestAnimationFrame(()=>hero.classList.add("scene-arrive"))}
- text("#sceneIcon",emoji[p]);text("#scenePeriod",labels[lang][p]);text("#sceneSeason",labels[lang][s]);
- text("#sceneClock",new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
- text("#sceneAuto",autoScene?"AUTO":(lang==="fr"?"MANUEL":"MANUAL"));
- $("#sceneAuto").setAttribute("aria-pressed",String(autoScene));
- $("#sceneAuto").title=autoScene
-  ?(lang==="fr"?"Changement automatique activé":"Automatic scene changes enabled")
-  :(lang==="fr"?"Revenir au décor automatique":"Return to automatic scenes");
+  const hero=$("#heroImage"),panel=$("#heroPanel"),key=s+"-"+p,sceneKey=key+"-"+variant;
+  if(hero.dataset.scene!==sceneKey){
+    hero.onerror=()=>panel.classList.add("scene-image-failed");
+    hero.onload=()=>panel.classList.remove("scene-image-failed");
+    hero.src=seasonal.sceneUrl(s,p,variant);
+    hero.dataset.scene=sceneKey;
+    hero.classList.remove("scene-arrive");
+    requestAnimationFrame(()=>hero.classList.add("scene-arrive"));
+  }
+  panel.style.setProperty("--scene-tint",seasonal.sceneTint(s,p));
+  const credit=$("#sceneCredit"),source=seasonal.sceneSource(variant);
+  credit.href=source.sourceUrl;
+  credit.textContent=(lang==="fr"?"Illustration : ":"Artwork: ")+source.title+" · CC0";
+  text("#sceneIcon",emoji[p]);text("#scenePeriod",labels[lang][p]);text("#sceneSeason",labels[lang][s]);
+  text("#sceneClock",new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
+  text("#sceneAuto",autoScene?"AUTO":(lang==="fr"?"MANUEL":"MANUAL"));
+  $("#sceneAuto").setAttribute("aria-pressed",String(autoScene));
+  $("#sceneAuto").title=autoScene
+   ?(lang==="fr"?"Changement automatique activé":"Automatic scene changes enabled")
+   :(lang==="fr"?"Revenir au décor automatique":"Return to automatic scenes");
 }
 function refreshScene(forceRandom=false){
  if(cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.enabled===false)return;
