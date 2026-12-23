@@ -4,7 +4,7 @@
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
-  const SCENE_VARIANT_COUNT = 4;
+  const SCENE_VARIANT_COUNT = 8
 
   function assertValidDate(date) {
     if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
