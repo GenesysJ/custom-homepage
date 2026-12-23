@@ -66,11 +66,18 @@ seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 
 Utilisez `"south"` pour inverser les saisons ou `enabled: false` pour désactiver le changement automatique. Les boutons AUTO et ‹ / › parcourent les 16 scènes. Le décor ne dépend pas d'un service météo.
 
-## Configurer les services
+## Ajouter un service
 
-Modifiez la liste `services` dans `config.js`. Chaque service accepte `id`, `name`, `category`, `icon`, `accent`, `url`, `roles`, `description.fr` et `description.en`. Le marqueur `{NAS_HOST}` est remplacé par `nasHost`.
+Le catalogue est centralisé dans `config.js` : une entrée suffit pour créer automatiquement une carte, sans modifier le HTML ni le CSS. Les règles, exemples et champs attendus sont documentés dans [SERVICES.md](SERVICES.md).
 
-Les URL `*.example.local` et `nas.local` sont des exemples à remplacer par les adresses de votre réseau. Seules les URL HTTP et HTTPS sans identifiants intégrés sont acceptées.
+Après chaque ajout, lancez :
+
+```bash
+npm run check
+npm test
+```
+
+Le contrôle `npm run check` valide aussi le schéma du catalogue, les URL, les rôles et les identifiants uniques. N'ajoutez jamais de mot de passe, clé API ou jeton dans une URL ou dans `config.js`.
 
 ## Rôles et sécurité — à lire
 
