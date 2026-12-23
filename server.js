@@ -11,6 +11,7 @@ const PUBLIC_FILES = new Map([
   ["/index.html", "index.html"],
   ["/styles.css", "styles.css"],
   ["/app.js", "app.js"],
+  ["/seasonal.js", "seasonal.js"],
   ["/config.js", "config.js"],
   ["/assets/favicon.svg", "assets/favicon.svg"]
 ]);
