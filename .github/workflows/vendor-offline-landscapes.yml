@@ -26,6 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p assets/landscapes
+          rm -f assets/landscapes/rural-village-bridge.png
           download() {
             local file="$1"
             local url="$2"
@@ -48,7 +49,7 @@ jobs:
           download 'autumn-waterfall-mountains.png' 'https://freesvg.org/img/1548981580.png'
           download 'winter-snowy-village.png' 'https://freesvg.org/img/Winter-Wonderland.png'
           download 'mirrored-lake-mountains.png' 'https://freesvg.org/img/1483210974.png'
-          download 'rural-village-bridge.png' 'https://freesvg.org/img/1546253828.png'
+          download 'green-landscape-lake-tree.png' 'https://freesvg.org/img/1546253828.png'
           download 'snowy-mountain-dusk.png' 'https://freesvg.org/img/1543718776.png'
           download 'autumn-field-trees.png' 'https://freesvg.org/img/1443003241.png'
 
@@ -59,7 +60,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
-          const files = ["countryside-farmhouse.png","stone-cottage-stream.png","pine-river-hills.png","rolling-green-meadow.png","bare-tree-lake.png","mountain-lake.png","teal-mountain-lake.png","coastal-cliffs.png","green-hills-lake.png","snowy-teal-mountains.png","waterfall-valley.png","low-poly-river.png","autumn-lake-forest.png","autumn-waterfall-mountains.png","winter-snowy-village.png","mirrored-lake-mountains.png","rural-village-bridge.png","snowy-mountain-dusk.png","autumn-field-trees.png"];
+          const files = ["countryside-farmhouse.png","stone-cottage-stream.png","pine-river-hills.png","rolling-green-meadow.png","bare-tree-lake.png","mountain-lake.png","teal-mountain-lake.png","coastal-cliffs.png","green-hills-lake.png","snowy-teal-mountains.png","waterfall-valley.png","low-poly-river.png","autumn-lake-forest.png","autumn-waterfall-mountains.png","winter-snowy-village.png","mirrored-lake-mountains.png","green-landscape-lake-tree.png","snowy-mountain-dusk.png","autumn-field-trees.png"];
           const signature = Buffer.from([137,80,78,71,13,10,26,10]);
           let total = 0;
           for (const file of files) {
