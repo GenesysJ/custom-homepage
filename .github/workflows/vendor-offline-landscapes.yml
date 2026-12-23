@@ -65,6 +65,7 @@ jobs:
           for (const file of files) {
             const fullPath = path.join('assets/landscapes', file);
             const data = fs.readFileSync(fullPath);
+            console.log(file + ' file type: ' + require('node:child_process').execFileSync('file', ['-b', '--mime-type', fullPath], {encoding:'utf8'}).trim() + '; header=' + data.subarray(0,16).toString('hex'));
             if (!data.subarray(0,8).equals(signature)) throw new Error(file + ' is not a valid PNG');
             const width = data.readUInt32BE(16);
             const height = data.readUInt32BE(20);
