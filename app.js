@@ -1,7 +1,11 @@
 (() => {
 "use strict";
 const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [];
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const SENSITIVE_QUERY_KEYS = new Set([
+  "token", "access_token", "refresh_token", "api_key", "apikey",
+  "x-api-key", "password", "passwd", "secret", "authorization", "auth"
+]);
+const $ = s => document.querySelector(s), $ = s => [...document.querySelectorAll(s)];
 const storage = {
   get(k,d){try{return localStorage.getItem(k) ?? d}catch{return d}},
   set(k,v){try{localStorage.setItem(k,v)}catch{}}
@@ -45,6 +49,7 @@ function urlFor(raw){
  try{
   const u=new URL(raw.replaceAll("{NAS_HOST}",String(cfg.nasHost||"nas.local")));
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";
+  if([...u.searchParams.keys()].some(key=>SENSITIVE_QUERY_KEYS.has(key.toLowerCase())))return "";
   return u.href;
  }catch{return ""}
 }
@@ -64,14 +69,14 @@ function card(s){
  const el=document.createElement("article");el.className="service-card";
  el.style.setProperty("--service-accent",/^#[0-9a-f]{6}$/i.test(s.accent||"")?s.accent:"#9b8cff");
  const top=document.createElement("div");top.className="card-top";
- const icon=document.createElement("span");icon.className="service-icon";icon.textContent=s.icon||"✦";
+ const icon=document.createElement("span");icon.className="service-icon";icon.textContent=s.icon||"✦";icon.setAttribute("aria-hidden","true");
  const cat=document.createElement("small");cat.className="service-category";cat.textContent=t("category"+(s.category||"all").charAt(0).toUpperCase()+(s.category||"all").slice(1));top.append(icon,cat);
  const title=document.createElement("h4");title.textContent=s.name;
  const desc=document.createElement("p");desc.textContent=(s.description&&s.description[lang])||"";
  const actions=document.createElement("div");actions.className="service-actions";
  const href=urlFor(s.url),open=document.createElement(href?"a":"span");open.className="open-service";open.textContent=href?t("open")+" ↗":t("noUrl");
- if(href){open.href=href;open.target="_blank";open.rel="noopener noreferrer"}else open.classList.add("disabled");
- const fav=document.createElement("button");fav.className="favorite-button"+(favorites.has(s.id)?" is-favorite":"");fav.type="button";fav.textContent=favorites.has(s.id)?"★":"☆";fav.title=favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd");fav.setAttribute("aria-pressed",String(favorites.has(s.id)));fav.addEventListener("click",()=>toggleFavorite(s.id));
+ if(href){open.href=href;open.target="_blank";open.rel="noopener noreferrer";open.setAttribute("aria-label",t("open")+" "+s.name)}else open.classList.add("disabled");
+ const fav=document.createElement("button");fav.className="favorite-button"+(favorites.has(s.id)?" is-favorite":"");fav.type="button";fav.textContent=favorites.has(s.id)?"★":"☆";fav.title=favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd");fav.setAttribute("aria-label",(favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd"))+": "+s.name);fav.setAttribute("aria-pressed",String(favorites.has(s.id)));fav.addEventListener("click",()=>toggleFavorite(s.id));
  actions.append(open,fav);el.append(top,title,desc,actions);return el;
 }
 function renderCategories(){
