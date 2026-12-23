@@ -1,6 +1,6 @@
 "use strict";
 
-/* Curated real landscape images; no homepage scene artwork is drawn or generated here. */
+/* Local CC0 landscape gallery. All image bytes live in assets/landscapes/. */
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
@@ -8,74 +8,97 @@
   {
     "id": "countryside-farmhouse",
     "title": "Hameau de campagne",
-    "imageUrl": "https://freesvg.org/img/1549403924.png",
-    "sourceUrl": "https://freesvg.org/green-countryside-landscape-with-farmhouse"
+    "file": "countryside-farmhouse.png"
   },
   {
     "id": "stone-cottage-stream",
     "title": "Cottage au bord du ruisseau",
-    "imageUrl": "https://freesvg.org/img/1552407501.png",
-    "sourceUrl": "https://freesvg.org/stone-cottage-by-a-stream-in-green-hills"
+    "file": "stone-cottage-stream.png"
   },
   {
     "id": "pine-river-hills",
     "title": "Rivière dans les collines",
-    "imageUrl": "https://freesvg.org/img/1549225802.png",
-    "sourceUrl": "https://freesvg.org/green-hills-river-landscape-with-pine-trees"
+    "file": "pine-river-hills.png"
   },
   {
     "id": "rolling-green-meadow",
     "title": "Prairies vallonnées",
-    "imageUrl": "https://freesvg.org/img/1699857109green-landscape.png",
-    "sourceUrl": "https://freesvg.org/flat-green-meadow-landscape-with-trees-and-clouds"
+    "file": "rolling-green-meadow.png"
   },
   {
     "id": "bare-tree-lake",
     "title": "Lac et collines",
-    "imageUrl": "https://freesvg.org/img/1553516018.png",
-    "sourceUrl": "https://freesvg.org/landscape-with-bare-tree-lake-and-green-hills"
+    "file": "bare-tree-lake.png"
   },
   {
     "id": "mountain-lake",
     "title": "Lac de montagne",
-    "imageUrl": "https://freesvg.org/img/1546526049.png",
-    "sourceUrl": "https://freesvg.org/lake-landscape-with-trees-and-snowy-mountain"
+    "file": "mountain-lake.png"
   },
   {
     "id": "teal-mountain-lake",
     "title": "Montagnes bleutées",
-    "imageUrl": "https://freesvg.org/img/1546537103.png",
-    "sourceUrl": "https://freesvg.org/teal-mountain-landscape-with-lake-and-trees"
+    "file": "teal-mountain-lake.png"
   },
   {
     "id": "coastal-cliffs",
     "title": "Falaises du littoral",
-    "imageUrl": "https://freesvg.org/img/1715006439sea-shore.png",
-    "sourceUrl": "https://freesvg.org/sea-coast-with-orange-cliffs-and-sandy-beach"
+    "file": "coastal-cliffs.png"
   },
   {
     "id": "green-hills-lake",
     "title": "Colline au bord du lac",
-    "imageUrl": "https://freesvg.org/img/1546182636.png",
-    "sourceUrl": "https://freesvg.org/green-hills-landscape-with-tree-and-lake"
+    "file": "green-hills-lake.png"
   },
   {
     "id": "snowy-teal-mountains",
     "title": "Forêt sous les sommets enneigés",
-    "imageUrl": "https://freesvg.org/img/1555188877.png",
-    "sourceUrl": "https://freesvg.org/snowy-teal-mountains-and-pine-forest-scene"
+    "file": "snowy-teal-mountains.png"
   },
   {
     "id": "waterfall-valley",
     "title": "Vallée et cascade",
-    "imageUrl": "https://freesvg.org/img/1548434630.png",
-    "sourceUrl": "https://freesvg.org/landscape-with-waterfall-river-tree-and-clouds"
+    "file": "waterfall-valley.png"
   },
   {
     "id": "low-poly-river",
     "title": "Vallée géométrique",
-    "imageUrl": "https://freesvg.org/img/1541893595.png",
-    "sourceUrl": "https://freesvg.org/low-poly-mountain-landscape-with-river-and-pine-trees"
+    "file": "low-poly-river.png"
+  },
+  {
+    "id": "autumn-lake-forest",
+    "title": "Lac et forêt d’automne",
+    "file": "autumn-lake-forest.png"
+  },
+  {
+    "id": "autumn-waterfall-mountains",
+    "title": "Montagnes et cascade d’automne",
+    "file": "autumn-waterfall-mountains.png"
+  },
+  {
+    "id": "winter-snowy-village",
+    "title": "Village sous la neige",
+    "file": "winter-snowy-village.png"
+  },
+  {
+    "id": "mirrored-lake-mountains",
+    "title": "Montagnes reflétées dans le lac",
+    "file": "mirrored-lake-mountains.png"
+  },
+  {
+    "id": "green-landscape-lake-tree",
+    "title": "Prairie avec arbre et lac",
+    "file": "green-landscape-lake-tree.png"
+  },
+  {
+    "id": "snowy-mountain-dusk",
+    "title": "Lac alpin au crépuscule",
+    "file": "snowy-mountain-dusk.png"
+  },
+  {
+    "id": "autumn-field-trees",
+    "title": "Campagne aux couleurs d’automne",
+    "file": "autumn-field-trees.png"
   }
 ].map(item => Object.freeze(item)));
   const SCENE_VARIANT_COUNT = SCENE_LIBRARY.length;
@@ -114,7 +137,7 @@
   function sceneUrl(season, period, variant = 0) {
     assertCombination(season, period);
     if (!Number.isInteger(variant) || variant < 0 || variant >= SCENE_VARIANT_COUNT) throw new RangeError("Scene variant is out of range.");
-    return SCENE_LIBRARY[variant].imageUrl;
+    return "/assets/landscapes/" + SCENE_LIBRARY[variant].file;
   }
   function sceneTint(season, period) {
     assertCombination(season, period);
@@ -129,7 +152,7 @@
     const sample = random();
     if (!Number.isFinite(sample) || sample < 0 || sample >= 1) throw new RangeError("The random-number function must return a value in [0, 1).");
     let chosen = Math.floor(sample * SCENE_VARIANT_COUNT);
-    if (Number.isInteger(previous) && previous >= 0 && previous < SCENE_VARIANT_COUNT && chosen === previous) chosen = (previous + 1) % SCENE_VARIANT_COUNT;
+    if (Number.isInteger(previous) && previous >= 0 && previous < SCENE_VARIANT_COUNT && chosen === previous) chosen = (chosen + 1) % SCENE_VARIANT_COUNT;
     return chosen;
   }
   const api = Object.freeze({ seasonAt, periodAt, sceneUrl, sceneTint, sceneSource, chooseSceneVariant, SCENE_LIBRARY, SCENE_VARIANT_COUNT });

@@ -1,0 +1,96 @@
+name: Vendor offline landscape images
+
+on:
+  push:
+    branches:
+      - feat/offline-landscape-gallery
+    paths:
+      - .github/workflows/vendor-offline-landscapes.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download CC0 PNG artwork into the repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/landscapes
+          rm -f assets/landscapes/rural-village-bridge.png
+          download() {
+            local file="$1"
+            local url="$2"
+            echo "Downloading $file"
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors --connect-timeout 15 --max-time 180 --user-agent 'Mozilla/5.0 ORBIT-asset-vendor' --referer 'https://freesvg.org/' "$url" --output "assets/landscapes/$file"
+          }
+          download 'countryside-farmhouse.png' 'https://freesvg.org/img/1549403924.png'
+          download 'stone-cottage-stream.png' 'https://freesvg.org/img/1552407501.png'
+          download 'pine-river-hills.png' 'https://freesvg.org/img/1549225802.png'
+          download 'rolling-green-meadow.png' 'https://freesvg.org/img/1699857109green-landscape.png'
+          download 'bare-tree-lake.png' 'https://freesvg.org/img/1553516018.png'
+          download 'mountain-lake.png' 'https://freesvg.org/img/1546526049.png'
+          download 'teal-mountain-lake.png' 'https://freesvg.org/img/1546537103.png'
+          download 'coastal-cliffs.png' 'https://freesvg.org/img/1715006439sea-shore.png'
+          download 'green-hills-lake.png' 'https://freesvg.org/img/1546182636.png'
+          download 'snowy-teal-mountains.png' 'https://freesvg.org/img/1555188877.png'
+          download 'waterfall-valley.png' 'https://freesvg.org/img/1548434630.png'
+          download 'low-poly-river.png' 'https://freesvg.org/img/1541893595.png'
+          download 'autumn-lake-forest.png' 'https://freesvg.org/img/1546339993.png'
+          download 'autumn-waterfall-mountains.png' 'https://freesvg.org/img/1548981580.png'
+          download 'winter-snowy-village.png' 'https://freesvg.org/img/Winter-Wonderland.png'
+          download 'mirrored-lake-mountains.png' 'https://freesvg.org/img/1483210974.png'
+          download 'green-landscape-lake-tree.png' 'https://freesvg.org/img/1546253828.png'
+          download 'snowy-mountain-dusk.png' 'https://freesvg.org/img/1543718776.png'
+          download 'autumn-field-trees.png' 'https://freesvg.org/img/1443003241.png'
+
+      - name: Validate downloaded image files
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const files = ["countryside-farmhouse.png","stone-cottage-stream.png","pine-river-hills.png","rolling-green-meadow.png","bare-tree-lake.png","mountain-lake.png","teal-mountain-lake.png","coastal-cliffs.png","green-hills-lake.png","snowy-teal-mountains.png","waterfall-valley.png","low-poly-river.png","autumn-lake-forest.png","autumn-waterfall-mountains.png","winter-snowy-village.png","mirrored-lake-mountains.png","green-landscape-lake-tree.png","snowy-mountain-dusk.png","autumn-field-trees.png"];
+          const signature = Buffer.from([137,80,78,71,13,10,26,10]);
+          let total = 0;
+          for (const file of files) {
+            const fullPath = path.join('assets/landscapes', file);
+            const data = fs.readFileSync(fullPath);
+            console.log(file + ' file type: ' + require('node:child_process').execFileSync('file', ['-b', '--mime-type', fullPath], {encoding:'utf8'}).trim() + '; header=' + data.subarray(0,16).toString('hex'));
+            if (!data.subarray(0,8).equals(signature)) throw new Error(file + ' is not a valid PNG');
+            const width = data.readUInt32BE(16);
+            const height = data.readUInt32BE(20);
+            if (width < 600 || height < 400) throw new Error(file + ' resolution is too small: ' + width + 'x' + height);
+            if (data.length > 12 * 1024 * 1024) throw new Error(file + ' exceeds the 12 MiB asset limit');
+            total += data.length;
+            console.log(file + ': ' + width + 'x' + height + ', ' + Math.round(data.length / 1024) + ' KiB');
+          }
+          if (total > 48 * 1024 * 1024) throw new Error('Total landscape library exceeds 48 MiB');
+          console.log('Validated ' + files.length + ' local landscape PNGs (' + Math.round(total / 1024 / 1024) + ' MiB total).');
+          NODE
+
+      - name: Commit downloaded assets to the feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/landscapes/*.png
+          if git diff --cached --quiet; then
+            echo 'All landscape images are already versioned.'
+            exit 0
+          fi
+          git commit -m 'Add 19 local CC0 landscape images'
+          git push origin "HEAD:${{ github.ref_name }}"
