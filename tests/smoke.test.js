@@ -30,6 +30,30 @@ before(async () => {
 
 after(async () => close(server));
 
+test("HTTP server bounds slow clients and persistent connections", () => {
+  assert.equal(server.headersTimeout, 10_000);
+  assert.equal(server.requestTimeout, 30_000);
+  assert.equal(server.keepAliveTimeout, 5_000);
+  assert.equal(server.maxHeadersCount, 50);
+  assert.equal(server.maxRequestsPerSocket, 1_000);
+});
+
+test("front-end avoids large blur surfaces and backdrop filters", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  assert.ok(!css.includes("filter:blur(100px)"));
+  assert.ok(!css.includes("backdrop-filter:"));
+});
+
+test("Docker deployment defines conservative resource ceilings", () => {
+  const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
+  const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
+  assert.ok(compose.includes("cpus: 0.50"));
+  assert.ok(compose.includes("mem_limit: 128m"));
+  assert.ok(compose.includes("pids_limit: 64"));
+  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=64"));
+  assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
+});
+
 test("homepage is served with defensive response headers", async () => {
   const response = await fetch(origin + "/");
   assert.equal(response.status, 200);
@@ -49,9 +73,13 @@ test("static resources use revalidation while APIs are never cached", async () =
   assert.equal(html.headers.get("cache-control"), "no-cache");
   assert.ok(html.headers.get("etag"));
   const notModified = await fetch(origin + "/", {
-    headers: { "If-None-Match": html.headers.get("etag") }
+    headers: { "If-None-Match": '"older-version", W/' + html.headers.get("etag") }
   });
   assert.equal(notModified.status, 304);
+  const wildcard = await fetch(origin + "/", {
+    headers: { "If-None-Match": "*" }
+  });
+  assert.equal(wildcard.status, 304);
   assert.equal(scene.headers.get("cache-control"), "public, max-age=86400");
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.status, 200);

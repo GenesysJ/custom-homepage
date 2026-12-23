@@ -6,7 +6,7 @@
 - Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
 - En-têtes HTTP : CSP, nosniff, DENY, Referrer-Policy, Permissions-Policy et COOP.
 - Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
-- Conteneur non-root, système de fichiers en lecture seule et capacités Linux supprimées.
+- Conteneur non-root, système de fichiers en lecture seule, capacités Linux supprimées et plafonds CPU/RAM/PID.
 - Aucun socket Docker, volume NAS ou secret n'est monté.
 
 ## Limites assumées
@@ -20,5 +20,7 @@
 ## Contrôles en CI
 
 - Vérification syntaxique Node.js.
+- Tests de limites HTTP, de cache ETag et de sobriété des effets graphiques.
+- Plafonds de ressources Compose vérifiés par test.
 - Tests HTTP (homepage, assets, en-têtes, session, méthodes non autorisées et fichiers privés).
 - Construction Docker.
