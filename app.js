@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [];
+const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [], seasonal = window.ORBIT_SEASONAL;
 const SENSITIVE_QUERY_KEYS = new Set([
   "token", "accesstoken", "refreshtoken", "apikey", "xapikey",
   "password", "passwd", "secret", "authorization", "auth",
@@ -122,14 +122,6 @@ const seasons=["spring","summer","autumn","winter"],periods=["sunrise","day","su
 const labels={fr:{spring:"Printemps",summer:"Été",autumn:"Automne",winter:"Hiver",sunrise:"Aube",day:"Pique-nique",sunset:"Coucher du soleil",night:"Nuit étoilée"},en:{spring:"Spring",summer:"Summer",autumn:"Autumn",winter:"Winter",sunrise:"Sunrise",day:"Picnic time",sunset:"Sunset",night:"Starry night"}};
 const emoji={sunrise:"🌅",day:"🧺",sunset:"🌇",night:"🌌"};
 let autoScene=true,sceneIndex=0,manualScene=null;
-function seasonAt(d,hemisphere){
- const m=d.getMonth()+1,n=d.getDate();let s;
- if((m===3&&n>=20)||m===4||m===5||(m===6&&n<21))s="spring";
- else if((m===6&&n>=21)||m===7||m===8||(m===9&&n<23))s="summer";
- else if((m===9&&n>=23)||m===10||m===11||(m===12&&n<21))s="autumn";else s="winter";
- return hemisphere==="south"?({spring:"autumn",summer:"winter",autumn:"spring",winter:"summer"})[s]:s;
-}
-function periodAt(d){const h=d.getHours();return h>=5&&h<10?"sunrise":h>=10&&h<17?"day":h>=17&&h<21?"sunset":"night"}
 function applyScene(s,p){
  const hero=$("#heroImage"),key=s+"-"+p;
  if(hero.dataset.scene!==key){hero.style.setProperty("--scene-image",'url("/assets/seasonal/'+key+'.svg")');hero.dataset.scene=key;hero.classList.remove("scene-arrive");requestAnimationFrame(()=>hero.classList.add("scene-arrive"))}
@@ -143,7 +135,7 @@ function applyScene(s,p){
 }
 function refreshScene(){
  if(cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.enabled===false)return;
- const d=new Date(),s=seasonAt(d,cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.hemisphere||"north"),p=periodAt(d);
+ const d=new Date(),s=seasonal.seasonAt(d,cfg.seasonalBackgrounds&&cfg.seasonalBackgrounds.hemisphere||"north"),p=seasonal.periodAt(d);
  if(autoScene){manualScene={season:s,period:p};sceneIndex=seasons.indexOf(s)*4+periods.indexOf(p)}
  const chosen=manualScene||{season:s,period:p};applyScene(chosen.season,chosen.period);
 }

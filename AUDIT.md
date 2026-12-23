@@ -21,7 +21,7 @@
 - Le catalogue possède un schéma versionné et un validateur sans dépendance ; les identifiants, catégories, rôles, descriptions et URL sont vérifiés en CI.
 - Les cartes utilisent `textContent`, les liens n'acceptent que HTTP(S) et refusent les identifiants et paramètres de jeton connus.
 - CodeQL analyse le JavaScript/TypeScript lors des PR, des changements sur `main` et chaque semaine ; le SARIF est archivé 14 jours. La publication dans l'onglet Security nécessite que Code scanning soit activé dans les paramètres du dépôt.
-- Le décor change selon des plages horaires fixes ; les dates de saisons sont approximatives.
+- Les 16 scènes sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. La sélection est rafraîchie une fois par minute, sans API météo ni tâche serveur.
 - Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI

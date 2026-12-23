@@ -1,5 +1,7 @@
 # ORBIT — NAS Portal
 
+[![CI](https://github.com/GenesysJ/custom-homepage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GenesysJ/custom-homepage/actions/workflows/ci.yml) [![CodeQL](https://github.com/GenesysJ/custom-homepage/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/GenesysJ/custom-homepage/actions/workflows/codeql.yml)
+
 **ORBIT** est une homepage premium, bilingue (français / anglais) et responsive pour centraliser les applications d'un NAS. Elle fonctionne sans bibliothèque JavaScript externe.
 
 ## Fonctionnalités
@@ -47,9 +49,29 @@ npm run check
 npm test
 ```
 
-## Décor saisonnier
+## CI et analyse de sécurité
 
-Le portail propose 16 illustrations locales (printemps, été, automne, hiver × aube, journée/pique-nique, coucher du soleil, nuit étoilée). Le mode automatique utilise l'heure locale du navigateur :
+Les badges en haut de ce README reflètent automatiquement le dernier résultat des workflows sur `main` :
+
+- **CI** : vérifie la syntaxe, le catalogue de services, les tests unitaires et HTTP, construit l'image Docker, lance un test sous les limites CPU/RAM d'ORBIT et valide Docker Compose.
+- **CodeQL** : analyse statiquement le JavaScript/TypeScript lors des pull requests, des mises à jour de `main` et chaque semaine. Le rapport SARIF est conservé comme artefact GitHub Actions pendant 14 jours. La publication des alertes dans l'onglet *Security* nécessite l'activation de *Code scanning* dans les paramètres du dépôt.
+
+## Décor saisonnier automatique
+
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne l'une des 16 illustrations SVG locales selon la date et l'heure **du navigateur de chaque visiteur**. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
+
+La saison est recalculée chaque minute à partir du calendrier local. Dans l'hémisphère nord, les repères calendaires sont :
+
+| Saison | Dates de bascule |
+| --- | --- |
+| Printemps | 20 mars → 20 juin |
+| Été | 21 juin → 22 septembre |
+| Automne | 23 septembre → 20 décembre |
+| Hiver | 21 décembre → 19 mars |
+
+Ces dates fixes suivent les repères usuels des équinoxes et solstices ; elles constituent une approximation calendaire et non un calcul astronomique à la minute près. En hémisphère sud, les saisons sont automatiquement inversées.
+
+La scène quotidienne suit également l'heure locale :
 
 | Scène | Plage horaire |
 | --- | --- |
@@ -58,13 +80,13 @@ Le portail propose 16 illustrations locales (printemps, été, automne, hiver ×
 | Coucher du soleil | 17:00–20:59 |
 | Nuit étoilée | 21:00–04:59 |
 
-Les saisons sont déterminées par dates calendaires approximatives. Dans `config.js` :
+Configuration dans `config.js` :
 
 ```js
 seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
-Utilisez `"south"` pour inverser les saisons ou `enabled: false` pour désactiver le changement automatique. Les boutons AUTO et ‹ / › parcourent les 16 scènes. Le décor ne dépend pas d'un service météo.
+Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel ; les boutons `‹` et `›` permettent de parcourir les 16 scènes. Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
 
 ## Ajouter un service
 

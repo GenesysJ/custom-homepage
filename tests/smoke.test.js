@@ -8,6 +8,7 @@ const vm = require("node:vm");
 const { before, after } = require("node:test");
 const { createServer, getListenHost, normalizeName } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
+const { seasonAt, periodAt } = require("../seasonal");
 
 let server;
 let origin;
@@ -212,6 +213,52 @@ test("all sixteen local seasonal scenes exist and are valid SVG documents", () =
       assert.match(content, /<\/svg>$/);
     }
   }
+});
+
+test("season selection follows northern hemisphere calendar cutoffs", () => {
+  const localDate = value => new Date(value + "T12:00:00");
+  assert.equal(seasonAt(localDate("2026-03-19")), "winter");
+  assert.equal(seasonAt(localDate("2026-03-20")), "spring");
+  assert.equal(seasonAt(localDate("2026-06-20")), "spring");
+  assert.equal(seasonAt(localDate("2026-06-21")), "summer");
+  assert.equal(seasonAt(localDate("2026-09-22")), "summer");
+  assert.equal(seasonAt(localDate("2026-09-23")), "autumn");
+  assert.equal(seasonAt(localDate("2026-12-20")), "autumn");
+  assert.equal(seasonAt(localDate("2026-12-21")), "winter");
+});
+
+test("season selection reverses for the southern hemisphere", () => {
+  const localDate = value => new Date(value + "T12:00:00");
+  assert.equal(seasonAt(localDate("2026-03-20"), "south"), "autumn");
+  assert.equal(seasonAt(localDate("2026-06-21"), "south"), "winter");
+  assert.equal(seasonAt(localDate("2026-09-23"), "south"), "spring");
+  assert.equal(seasonAt(localDate("2026-12-21"), "south"), "summer");
+});
+
+test("daily illustration follows local browser time", () => {
+  const localTime = value => new Date("2026-12-23T" + value + ":00");
+  assert.equal(periodAt(localTime("04:59")), "night");
+  assert.equal(periodAt(localTime("05:00")), "sunrise");
+  assert.equal(periodAt(localTime("09:59")), "sunrise");
+  assert.equal(periodAt(localTime("10:00")), "day");
+  assert.equal(periodAt(localTime("16:59")), "day");
+  assert.equal(periodAt(localTime("17:00")), "sunset");
+  assert.equal(periodAt(localTime("20:59")), "sunset");
+  assert.equal(periodAt(localTime("21:00")), "night");
+  assert.throws(() => seasonAt(new Date("invalid")), /valid Date/);
+  assert.throws(() => periodAt(null), /valid Date/);
+});
+
+test("seasonal selector is loaded locally before the homepage application", async () => {
+  const html = await fetch(origin + "/");
+  const source = await fetch(origin + "/seasonal.js");
+  assert.equal(source.status, 200);
+  assert.match(source.headers.get("content-type"), /javascript/);
+  const sourceText = await source.text();
+  assert.match(sourceText, /function seasonAt/);
+  const htmlText = await html.text();
+  assert.match(htmlText, /<script defer src="\/seasonal\.js"><\/script>/);
+  assert.ok(htmlText.indexOf('src="/seasonal.js"') < htmlText.indexOf('src="/app.js"'));
 });
 
 test("admin navigation is marked for privileged sessions", () => {
