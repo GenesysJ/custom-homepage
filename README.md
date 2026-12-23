@@ -116,7 +116,7 @@ La CI de vérification est appelée comme prérequis obligatoire du workflow de 
 
 ORBIT reste volontairement sans framework ni dépendance npm à l'exécution. Le serveur ne fait aucun polling des applications et le navigateur n'effectue qu'un appel de session au chargement ; l'horloge et le décor sont actualisés localement une fois par minute.
 
-Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32 processus**, avec une priorité CPU relative basse (`cpu_shares: 64`). Le tas V8 ancien est plafonné à 32 Mio. Jellyfin et les autres applications ne sont pas lancés ni limités par ORBIT. Ces valeurs sont des plafonds, pas une mesure de consommation réelle. Consultez [PERFORMANCE.md](PERFORMANCE.md) pour mesurer CPU/RAM sur votre NAS et interpréter les résultats.
+Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32 processus**, avec une priorité CPU relative basse (`cpu_shares: 64`). Le tas V8 ancien est plafonné à 32 Mio et ORBIT reçoit une priorité OOM plus faible (score 500) en cas de pression mémoire globale. Jellyfin et les autres applications ne sont pas lancés ni limités par ORBIT. Ces valeurs sont des plafonds, pas une mesure de consommation réelle. Consultez [PERFORMANCE.md](PERFORMANCE.md) pour mesurer CPU/RAM sur votre NAS et interpréter les résultats.
 
 ## Personnalisation
 
