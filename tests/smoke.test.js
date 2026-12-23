@@ -40,18 +40,18 @@ test("HTTP server bounds slow clients and persistent connections", () => {
 
 test("front-end avoids large blur surfaces and backdrop filters", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
-  assert.doesNotMatch(css, /filter:\\s*blur\\(100px\\)/);
-  assert.doesNotMatch(css, /backdrop-filter:/);
+  assert.ok(!css.includes("filter:blur(100px)"));
+  assert.ok(!css.includes("backdrop-filter:"));
 });
 
 test("Docker deployment defines conservative resource ceilings", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
-  assert.match(compose, /cpus:\\s*["']?0\\.50/);
-  assert.match(compose, /mem_limit:\\s*128m/);
-  assert.match(compose, /pids_limit:\\s*64/);
-  assert.match(dockerfile, /NODE_OPTIONS=--max-old-space-size=64/);
-  assert.doesNotMatch(dockerfile, /COPY --chown=node:node \\. \\./);
+  assert.ok(compose.includes("cpus: 0.50"));
+  assert.ok(compose.includes("mem_limit: 128m"));
+  assert.ok(compose.includes("pids_limit: 64"));
+  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=64"));
+  assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
 });
 
 test("homepage is served with defensive response headers", async () => {
