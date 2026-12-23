@@ -5,7 +5,7 @@ services:
     container_name: orbit-nas-portal
     restart: unless-stopped
     networks:
-      - orbit-internal
+      - orbit-offline
     ports:
       # Host access stays on loopback by default; expose to LAN only behind firewall rules.
       - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:8080"
@@ -33,5 +33,7 @@ services:
         max-file: "2"
 
 networks:
-  orbit-internal:
-    internal: true
+  orbit-offline:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
