@@ -4,7 +4,7 @@
 
 - Rôle par défaut `user` ; aucun mécanisme navigateur ne permet de s'auto-promouvoir administrateur.
 - Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
-- CSP renforcée : images autorisées uniquement depuis `self` et `https://freesvg.org` ; pas de frame, worker, média ou objet embarqué ; `nosniff`, DENY, Referrer-Policy sans référent, Permissions-Policy et COOP/CORP.
+- CSP renforcée : images limitées à la même origine (`img-src 'self'`) ; pas de frame, worker, média ou objet embarqué ; `nosniff`, DENY, Referrer-Policy sans référent, Permissions-Policy et COOP/CORP.
 - Bind direct Node limité à `127.0.0.1` par défaut ; exposition Docker de l'hôte limitée à loopback par défaut.
 - Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
 - Conteneur non-root, système de fichiers en lecture seule, toutes les capacités Linux supprimées et limites CPU/RAM/PID.
@@ -21,7 +21,7 @@
 - Le catalogue possède un schéma versionné et un validateur sans dépendance ; les identifiants, catégories, rôles, descriptions et URL sont vérifiés en CI.
 - Les cartes utilisent `textContent`, les liens n'acceptent que HTTP(S) et refusent les identifiants et paramètres de jeton connus.
 - CodeQL analyse le JavaScript/TypeScript lors des PR, des changements sur `main` et chaque semaine ; le SARIF est archivé 14 jours. La publication dans l'onglet Security nécessite que Code scanning soit activé dans les paramètres du dépôt.
-- Les 12 images paysagères externes sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. L'image reste stable pendant le créneau courant, puis un autre visuel est tiré au hasard au changement de saison/période. Les teintes s'adaptent à la saison et à l'heure. Aucun appel météo ni tâche serveur n'est nécessaire.
+- Les 19 images paysagères locales sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. Les fichiers sont inclus dans le dépôt et servis par le serveur local ; aucun appel externe ni tâche serveur n'est nécessaire.
 - Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI
@@ -33,11 +33,11 @@
 - Test de charge court par 40 requêtes HTTP, réparties sur 4 clients.
 - Validation Docker Compose.
 
-## Images paysagères et provenance
+## Images paysagères hors ligne et provenance
 
-- Les illustrations SVG de paysage dessinées dans le dépôt ont été retirées de la homepage.
-- ORBIT affiche désormais 12 PNG originaux sélectionnés sur FreeSVG ; les pages sources et leurs licences CC0 sont listées dans `LANDSCAPE_SOURCES.md`.
-- Les fichiers images sont servis par `https://freesvg.org`. Une connexion Internet et la disponibilité de cet hôte sont requises pour les afficher ; un fond CSS reste visible si une image ne se charge pas.
-- La CSP limite les images externes à cet hôte précis. Les scripts, feuilles de style, appels réseau, polices, médias et autres ressources restent limités à l'origine locale ou bloqués.
-- Un voile de couleur distinct adapte l'ambiance aux quatre saisons et aux quatre moments de la journée sans modifier ni redessiner les œuvres originales.
-- Les tests vérifient les 12 URL distinctes, leur hôte, les pages sources, les combinaisons saison/période, les couleurs de scène et le tirage aléatoire sans répétition immédiate.
+- Les 19 illustrations PNG CC0 sont versionnées dans `assets/landscapes/` et distribuées dans l'image Docker.
+- Toutes les images sont locales ; `seasonal.js` ne contient que des chemins `/assets/landscapes/...` de même origine.
+- La CSP n'autorise pas de domaine externe pour les images (`img-src 'self'`).
+- Le service rejoint exclusivement le réseau Docker `orbit-internal` déclaré `internal: true`, sans passerelle de sortie vers Internet. Le port HTTP publié sur l'hôte est conservé.
+- Les pages sources CC0 et les informations de provenance sont enregistrées dans `LANDSCAPE_SOURCES.md`.
+- Les tests contrôlent la présence et la signature PNG des 19 fichiers, le service HTTP local, l'absence de référence image externe et la configuration réseau isolée.

@@ -133,9 +133,8 @@ function applyScene(s,p,variant){
     requestAnimationFrame(()=>hero.classList.add("scene-arrive"));
   }
   panel.style.setProperty("--scene-tint",seasonal.sceneTint(s,p));
-  const credit=$("#sceneCredit"),source=seasonal.sceneSource(variant);
-  credit.href=source.sourceUrl;
-  credit.textContent=(lang==="fr"?"Illustration : ":"Artwork: ")+source.title+" · CC0";
+  const source=seasonal.sceneSource(variant);
+  text("#sceneCredit",(lang==="fr"?"Illustration locale : ":"Local artwork: ")+source.title+" · CC0");
   text("#sceneIcon",emoji[p]);text("#scenePeriod",labels[lang][p]);text("#sceneSeason",labels[lang][s]);
   text("#sceneClock",new Intl.DateTimeFormat(lang==="fr"?"fr-FR":"en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date()));
   text("#sceneAuto",autoScene?"AUTO":(lang==="fr"?"MANUEL":"MANUAL"));

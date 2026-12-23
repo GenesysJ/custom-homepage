@@ -9,8 +9,8 @@
 - Interface claire / sombre, navigation mobile et recherche instantanée.
 - Catalogue configurable, catégories, tri alphabétique et favoris.
 - Navigation d'administration masquée aux sessions utilisateur standard.
-- Décor dynamique : 12 véritables illustrations paysagères sous licence CC0, sélection aléatoire selon la saison et l'heure ; aperçu manuel et mode automatique.
-- Choix de l'hémisphère nord ou sud, sans API météo ; les images sont hébergées par FreeSVG et nécessitent une connexion Internet.
+- Décor dynamique : 19 illustrations paysagères originales sous licence CC0, stockées dans GitHub et servies localement ; aperçu manuel et mode automatique.
+- Choix de l'hémisphère nord ou sud, sans API météo ni CDN ; les 19 images sont embarquées dans le dépôt et servies par ORBIT.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
 - Publication multi-architecture GHCR à chaque tag Git de version.
@@ -32,7 +32,7 @@ docker compose up -d --build
 
 Dans le conteneur, Node écoute sur `0.0.0.0`, mais Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
 
-Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Pour un reverse proxy dans un autre conteneur, préférez un réseau Docker commun et `expose: ["8080"]` plutôt qu'un port hôte accessible à tout le LAN.
+Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Le conteneur est rattaché à un réseau Docker `internal: true` : il ne dispose d'aucune route de sortie vers Internet. Le port publié reste accessible depuis l'hôte ; un reverse proxy dans un autre conteneur doit rejoindre aussi le réseau `orbit-internal`.
 
 ### Node.js
 
@@ -56,31 +56,13 @@ Les badges en haut de ce README reflètent automatiquement le dernier résultat 
 - **CI** : vérifie la syntaxe, le catalogue de services, les tests unitaires et HTTP, construit l'image Docker, lance un test sous les limites CPU/RAM d'ORBIT et valide Docker Compose.
 - **CodeQL** : analyse statiquement le JavaScript/TypeScript lors des pull requests, des mises à jour de `main` et chaque semaine. Le rapport SARIF est conservé comme artefact GitHub Actions pendant 14 jours. La publication des alertes dans l'onglet *Security* nécessite l'activation de *Code scanning* dans les paramètres du dépôt.
 
-## Décor paysager automatique
+## Décor paysager automatique — fonctionnement hors ligne
 
-Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard parmi 12 véritables illustrations paysagères publiées sur FreeSVG sous licence CC0. Les images couvrent des ambiances de campagne, de hameau, de montagne, de lac, de forêt et de littoral, dans un style d'illustration plat et coloré.
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard parmi 19 illustrations paysagères originales publiées sous licence CC0. Les fichiers PNG sont stockés dans `assets/landscapes/` et font partie du dépôt Git : aucune image n'est chargée depuis FreeSVG, Openclipart, un CDN ou un autre site.
 
-Le visuel sélectionné reste stable pendant le créneau courant. La lumière et une légère teinte de couleur évoluent selon la saison et le moment de la journée du navigateur. Les images originales ne sont ni dessinées ni générées par le projet : elles sont chargées depuis `freesvg.org`. Une connexion Internet est donc nécessaire pour les afficher ; en cas d'indisponibilité du site, le panneau conserve son fond de secours.
+Le visuel sélectionné reste stable pendant le créneau courant. Une teinte discrète fait évoluer l'ambiance selon le printemps, l'été, l'automne ou l'hiver et selon l'aube, la journée, le coucher du soleil ou la nuit. L'image d'origine n'est jamais redessinée par ORBIT.
 
-La saison est recalculée chaque minute à partir du calendrier local. Dans l'hémisphère nord, les repères calendaires sont :
-
-| Saison | Dates de bascule |
-| --- | --- |
-| Printemps | 20 mars → 20 juin |
-| Été | 21 juin → 22 septembre |
-| Automne | 23 septembre → 20 décembre |
-| Hiver | 21 décembre → 19 mars |
-
-Ces dates fixes suivent les repères usuels des équinoxes et solstices ; elles constituent une approximation calendaire et non un calcul astronomique à la minute près. En hémisphère sud, les saisons sont automatiquement inversées.
-
-La scène quotidienne suit également l'heure locale :
-
-| Scène | Plage horaire |
-| --- | --- |
-| Aube | 05:00–09:59 |
-| Journée | 10:00–16:59 |
-| Coucher du soleil | 17:00–20:59 |
-| Nuit | 21:00–04:59 |
+Le calendrier et l'heure sont calculés localement dans le navigateur. Les repères saisonniers restent les mêmes : 20 mars, 21 juin, 23 septembre et 21 décembre ; ils s'inversent dans l'hémisphère sud. Les plages horaires sont : aube 05:00–09:59, journée 10:00–16:59, coucher 17:00–20:59 et nuit 21:00–04:59.
 
 Configuration dans `config.js` :
 
@@ -88,7 +70,7 @@ Configuration dans `config.js` :
 seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
-Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel. Les boutons `‹` et `›` permettent de parcourir les 16 combinaisons saison/période ; chaque changement tire une autre image au hasard. Les œuvres originales et leurs pages de licence sont listées dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md). Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
+Les boutons `‹` et `›` permettent de parcourir les combinaisons saison/période ; chaque étape choisit un autre visuel. Le mode **AUTO** réactive la sélection selon la date et l'heure locales. La liste des œuvres, auteurs, pages sources et licences est conservée dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md).
 
 ## Ajouter un service
 
@@ -115,7 +97,7 @@ Par défaut, `GET /api/session` renvoie un utilisateur standard. Pour activer l'
 
 Dans ce mode, retirez le port publié directement et utilisez un réseau Docker privé avec `expose: ["8080"]`. Ne faites jamais confiance à ces en-têtes si les clients peuvent atteindre le conteneur directement.
 
-Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les fichiers d'interface sont revalidés. La CSP n'autorise les images externes que depuis `https://freesvg.org`, sans ouvrir les scripts, les connexions ou les autres ressources à des domaines tiers. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
+Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les fichiers d'interface sont revalidés. La CSP ne permet que des images de même origine (`img-src 'self'`). Le réseau Docker `orbit-internal` est déclaré interne et ne fournit pas de passerelle Internet au conteneur. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
 
 ## Publication Docker automatique sur GHCR
 
@@ -151,4 +133,4 @@ Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32
 
 ## Personnalisation
 
-Le fichier `config.js` contient les services et préférences. La bibliothèque de 12 images est définie dans `seasonal.js` ; les liens des œuvres et leurs pages de licence sont conservés dans `LANDSCAPE_SOURCES.md`. ORBIT utilise les PNG originaux hébergés sur FreeSVG et ne dessine ni ne recrée ses propres illustrations.
+Le fichier `config.js` contient les services et préférences. Les 19 PNG d'illustrations sont conservés dans `assets/landscapes/` ; la bibliothèque locale est définie dans `seasonal.js` et les sources CC0 sont listées dans `LANDSCAPE_SOURCES.md`. La homepage et le conteneur ne font aucun téléchargement d'image à l'exécution.

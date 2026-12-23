@@ -80,10 +80,19 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /worker-src 'none'/);
-  assert.match(csp, /img-src 'self' https:\/\/freesvg\.org/);
+  assert.match(csp, /img-src 'self'/);
+  assert.doesNotMatch(csp, /img-src[^;]*https?:/);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
+});
+
+test("local landscape images are served by the homepage and cache without remote access", async () => {
+  const image = await fetch(origin + "/assets/landscapes/countryside-farmhouse.png");
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get("content-type"), /image\/png/);
+  assert.equal(image.headers.get("cache-control"), "public, max-age=86400");
+  assert.deepEqual(Array.from((await image.arrayBuffer()).slice(0,8)), [137,80,78,71,13,10,26,10]);
 });
 
 test("static resources use revalidation while APIs are never cached", async () => {
@@ -114,6 +123,7 @@ test("HEAD requests return headers without a response body", async () => {
 test("asset paths are allow-listed and server source is not exposed", async () => {
   assert.equal((await fetch(origin + "/styles.css")).status, 200);
   assert.equal((await fetch(origin + "/assets/favicon.svg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/countryside-farmhouse.png")).status, 200);
   assert.equal((await fetch(origin + "/assets/seasonal/spring-day.svg")).status, 404);
   assert.equal((await fetch(origin + "/server.js")).status, 404);
   assert.equal((await fetch(origin + "/package.json")).status, 404);
@@ -202,35 +212,52 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
-test("landscape image library contains 12 distinct CC0 images from FreeSVG", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 12);
-  assert.equal(SCENE_LIBRARY.length, 12);
-  const ids = new Set(), urls = new Set(), sourceUrls = new Set();
+test("landscape image library contains 19 unique locally stored CC0 PNGs", () => {
+  assert.equal(SCENE_VARIANT_COUNT, 19);
+  assert.equal(SCENE_LIBRARY.length, 19);
+  const ids = new Set(), files = new Set();
   for (const scene of SCENE_LIBRARY) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.imageUrl, /^https:\/\/freesvg\.org\/img\/[a-zA-Z0-9._-]+\.png$/);
-    assert.match(scene.sourceUrl, /^https:\/\/freesvg\.org\/[a-z0-9-]+$/);
+    assert.match(scene.file, /^[a-z0-9-]+\.png$/);
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
-    assert.ok(!urls.has(scene.imageUrl), "image URLs must be unique");
-    assert.ok(!sourceUrls.has(scene.sourceUrl), "source pages must be unique");
-    ids.add(scene.id); urls.add(scene.imageUrl); sourceUrls.add(scene.sourceUrl);
+    assert.ok(!files.has(scene.file), "local filenames must be unique");
+    const file = path.join(__dirname, "..", "assets", "landscapes", scene.file);
+    assert.ok(fs.existsSync(file), "image file must be committed to the repository");
+    const content = fs.readFileSync(file);
+    assert.deepEqual(Array.from(content.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10], "each asset must be a real PNG");
+    assert.ok(content.length > 10_000 && content.length < 12 * 1024 * 1024, "image dimensions and weight must remain suitable for a homepage");
+    ids.add(scene.id); files.add(scene.file);
   }
-  assert.equal(ids.size, 12); assert.equal(urls.size, 12); assert.equal(sourceUrls.size, 12);
+  assert.equal(ids.size, 19);
+  assert.equal(files.size, 19);
 });
 
-test("scene catalogue validates combinations, returns curated image URLs and applies seasonal tints", () => {
-  assert.equal(sceneUrl("spring", "day", 0), SCENE_LIBRARY[0].imageUrl);
-  assert.equal(sceneUrl("winter", "night", 11), SCENE_LIBRARY[11].imageUrl);
+test("scene catalogue returns only local image paths and applies seasonal tints", () => {
+  assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/countryside-farmhouse.png");
+  assert.equal(sceneUrl("winter", "night", 18), "/assets/landscapes/autumn-field-trees.png");
   assert.equal(sceneSource(0).id, "countryside-farmhouse");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 12), /variant/);
+  assert.throws(() => sceneUrl("spring", "day", 19), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 6);
-  assert.equal(chooseSceneVariant(() => 0.51, 6), 7);
+  assert.equal(chooseSceneVariant(() => 0.51), 9);
+  assert.equal(chooseSceneVariant(() => 0.51, 9), 10);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
+});
+
+test("runtime homepage files do not reference external image hosts", () => {
+  for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
+    const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
+    assert.doesNotMatch(content, /https?:\/\/(?:freesvg|openclipart)\.org/i);
+  }
+});
+
+test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
+  const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
+  assert.match(compose, /networks:\s*-\s*orbit-internal/);
+  assert.match(compose, /orbit-internal:\s*\n\s+internal:\s+true/);
 });
 
 test("season selection follows northern hemisphere calendar cutoffs", () => {
