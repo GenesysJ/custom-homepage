@@ -58,7 +58,7 @@ Les badges en haut de ce README reflètent automatiquement le dernier résultat 
 
 ## Décor saisonnier automatique
 
-Le décor est **automatique dès l'ouverture** : ORBIT sélectionne l'une des 16 illustrations SVG locales selon la date et l'heure **du navigateur de chaque visiteur**. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard l'une des 4 illustrations SVG locales correspondant à la saison et à l'heure **du navigateur de chaque visiteur**, soit 64 scènes au total. Aucun appel météo, service externe, tâche serveur ou ressource distante n'est nécessaire.
 
 La saison est recalculée chaque minute à partir du calendrier local. Dans l'hémisphère nord, les repères calendaires sont :
 
