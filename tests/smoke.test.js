@@ -7,6 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
 const { createServer, getListenHost, normalizeName } = require("../server");
+const { validateCatalog, readCatalog } = require("../scripts/validate-services");
 
 let server;
 let origin;
@@ -163,26 +164,33 @@ test("non-read methods are rejected", async () => {
   assert.equal(response.headers.get("allow"), "GET, HEAD");
 });
 
-test("service configuration is valid and contains unique service IDs", () => {
-  const sandbox = { window: {} };
-  const configSource = fs.readFileSync(path.join(__dirname, "..", "config.js"), "utf8");
-  vm.runInNewContext(configSource, sandbox);
-
-  const config = sandbox.window.ORBIT_CONFIG;
-  assert.equal(config.seasonalBackgrounds.enabled, true);
-  assert.ok(["north", "south"].includes(config.seasonalBackgrounds.hemisphere));
+test("service catalogue follows the documented schema", () => {
+  const config = readCatalog();
+  assert.deepEqual(validateCatalog(config), []);
+  assert.equal(config.serviceCatalogVersion, 1);
   assert.ok(config.services.length >= 10);
+  assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
+});
 
-  const ids = config.services.map(service => service.id);
-  assert.equal(new Set(ids).size, ids.length);
+test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () => {
+  const original = readCatalog();
+  const clone = () => JSON.parse(JSON.stringify(original));
 
-  for (const service of config.services) {
-    assert.ok(service.name);
-    assert.ok(["media", "downloads", "automation", "security", "infrastructure"].includes(service.category));
-    assert.ok(Array.isArray(service.roles));
-    assert.ok(service.roles.every(role => ["user", "admin"].includes(role)));
-    assert.ok(["http:", "https:"].includes(new URL(service.url.replace("{NAS_HOST}", config.nasHost)).protocol));
-  }
+  const duplicate = clone();
+  duplicate.services[1].id = duplicate.services[0].id;
+  assert.ok(validateCatalog(duplicate).some(error => error.includes("duplicated")));
+
+  const credentials = clone();
+  credentials.services[0].url = "https://user:password@example.com";
+  assert.ok(validateCatalog(credentials).some(error => error.includes("embedded credentials")));
+
+  const tokenUrl = clone();
+  tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
+  assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
+
+  const invalidRole = clone();
+  invalidRole.services[0].roles = ["everyone"];
+  assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
 });
 
 test("all sixteen local seasonal scenes exist and are valid SVG documents", () => {
