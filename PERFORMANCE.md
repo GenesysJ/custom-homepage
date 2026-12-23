@@ -1,49 +1,51 @@
 # ORBIT — budget et mesure des ressources
 
-Le conteneur et la CI utilisent Node.js 26 LTS. Le démarrage manuel reste compatible avec Node.js 22 et versions ultérieures.
+ORBIT est un portail statique. Il ne fait pas tourner Jellyfin, ne transcode pas de médias, ne vérifie pas périodiquement l'état des applications et n'ajoute aucun agent de métriques. Les services représentés par les cartes restent des liens vers les applications déjà installées.
 
-## Ce que fait réellement le portail
+## Travail effectué
 
-- Serveur Node.js statique : aucune base de données, aucun worker, aucune tâche planifiée et aucune dépendance npm à exécuter.
-- À l'ouverture, le navigateur télécharge HTML, CSS, JavaScript, configuration et une seule scène SVG. Les 16 scènes ne sont pas toutes chargées dans la page.
-- Un seul appel réseau de session est effectué au démarrage. L'horloge, le message d'accueil et le choix de scène sont rafraîchis localement chaque minute.
-- La recherche et les favoris travaillent sur le petit catalogue configuré dans `config.js`.
-- Les fichiers du dépôt représentent environ 135 Ko au total ; les 16 illustrations saisonnières pèsent environ 69 Ko. Ce sont des tailles de fichiers source, pas une mesure de transfert compressé ni de RAM.
+- Aucun framework ni dépendance npm à exécuter.
+- À l'ouverture, un seul appel réseau de session. Les recherches, favoris, traductions et changement de décor sont locaux.
+- Une seule scène SVG est chargée à la fois ; aucune API météo ou police distante.
+- L'horloge de l'interface se rafraîchit côté navigateur chaque minute : cela ne génère pas de charge CPU sur le NAS.
+- Healthcheck Docker toutes les **5 minutes**, plutôt que toutes les minutes.
+- Aucun `tmpfs) ni volume en écriture ; le conteneur reste en lecture seule.
 
-## Plafonds du conteneur
+## Plafonds de production
 
-Le Compose fournit ces plafonds :
-
-| Ressource | Plafond |
+| Ressource | Limite ORBIT |
 | --- | ---: |
-| CPU | 0,50 vCPU |
-| Mémoire du conteneur | 128 Mio |
-| Tas V8 (old space) | 64 Mio |
-| Processus | 64 |
+| CPU maximum (`cpus`) | **0,25 vCPU** |
+| Priorité CPU relative (`cpu_shares`) | **64** (Docker par défaut : 1024) |
+| Mémoire totale conteneur | **64 Mio** |
+| Tas V8 ancien (`--max-old-space-size`) | **32 Mio** |
+| Processus / threads (`pids_limit`) | **32** |
+| Journaux Docker | **2 × 1 Mio max** |
 
-Ces chiffres sont des **limites maximales configurées**, pas la consommation au repos et pas un benchmark. La mémoire RSS du processus Node inclut aussi le code natif, les buffers et les allocations hors tas V8. La limite du conteneur doit donc rester supérieure au plafond V8.
+`cpus: 0.25) est un plafond dur : ORBIT ne peut pas consommer plus d'un quart de cœur. `cpu_shares: 64) est une priorité relative faible appliquée lorsque le CPU est disputé ; ce n'est pas une réservation ni une garantie de répartition. Cela permet à Jellyfin et aux autres conteneurs de recevoir davantage de cycles quand ils sont en concurrence. Quand le NAS est libre, ORBIT peut utiliser son plafond pour répondre rapidement.
 
-Les animations d'arrière-plan évitent désormais les grandes surfaces floutées et les effets `backdrop-filter`, souvent coûteux sur les petites machines. Le léger fondu d'une scène reste ponctuel et respecte `prefers-reduced-motion`.
+La limite mémoire de 64 Mio s'applique à tout le conteneur. Le plafond V8 de 32 Mio ne porte que sur l'ancienne génération du tas JavaScript ; il ne représente pas la RAM totale du processus (mémoire native, jeune génération, buffers et code sont en plus). La marge restante est volontaire pour éviter un conteneur trop serré.
 
-## Mesurer sur le NAS
+Ces valeurs sont des **plafonds**, pas la consommation au repos. La consommation réelle dépend de la version et de l'architecture du NAS.
 
-Après déploiement :
+## Vérifier sur le NAS
+
+Après récupération de la mise à jour :
 
 ```bash
 docker compose up -d --build
 docker stats --no-stream --format 'CPU={{.CPUPerc}} MEM={{.MemUsage}} ({{.MemPerc}}) PIDS={{.PIDs}}' orbit-nas-portal
-docker inspect --format 'MemoryLimit={{.HostConfig.Memory}} bytes NanoCPUs={{.HostConfig.NanoCpus}} PidsLimit={{.HostConfig.PidsLimit}}' orbit-nas-portal
+docker inspect --format 'Memory={{.HostConfig.Memory}} NanoCPUs={{.HostConfig.NanoCpus}} CpuShares={{.HostConfig.CpuShares}} Pids={{.HostConfig.PidsLimit}}' orbit-nas-portal
 ```
 
-Prenez plusieurs échantillons au repos puis pendant l'ouverture et la navigation dans le portail. Une mesure CPU instantanée peut être à 0 % entre deux requêtes ; ce n'est pas un défaut. Pour observer le navigateur, utilisez le gestionnaire de tâches intégré à Chrome/Edge ou Firefox : sa mémoire n'est pas incluse dans `docker stats`.
+Valeurs attendues dans `docker inspect` :
+- `Memory=67108864) octets (64 Mio).
+- `NanoCPUs=250000000) (0,25 vCPU).
+- `CpuShares=64).
+- `Pids=32).
 
-Pour vérifier que les plafonds Compose ont été appliqués, `docker inspect` doit indiquer environ 134217728 octets de mémoire et 500000000 nano-CPU. Si votre version de Compose ou votre NAS ne prend pas en charge les limites CPU, mettez à jour le moteur/Compose plutôt que de supposer que la limite est active.
+Mesure pendant la lecture Jellyfin : laissez une lecture/transcodage représentatif tourner, puis exécutez plusieurs fois `docker stats --no-stream). La colonne CPU montre l'utilisation instantanée ; la RAM n'est pas la somme de la limite. Pour observer le navigateur, utilisez le gestionnaire de tâches du navigateur : cette mémoire est sur l'appareil client, pas sur le NAS.
 
-## Lecture des résultats
+## Limites de l'étude
 
-- **CPU proche de 0 % au repos** : attendu pour une homepage statique sans polling.
-- **RAM** : regardez la colonne `MEM` de `docker stats`; ne la confondez pas avec le plafond mémoire ni avec le seul heap V8.
-- **PIDS** : le serveur n'a normalement besoin que du processus Node, plus les processus transitoires de healthcheck.
-- **Pics courts** : un chargement de page, une réponse HTTP ou un healthcheck peut provoquer une variation brève.
-
-Aucune valeur de consommation réelle n'est annoncée ici : elle dépend de l'architecture du NAS, de la version de Node et du moteur Docker. Les plafonds donnent une enveloppe reproductible ; les mesures `docker stats` sur la machine cible donnent la consommation réelle.
+La CI teste le conteneur avec les mêmes plafonds et une série courte de requêtes, mais un runner GitHub n'est pas le NAS. Seul `docker stats) sur la machine cible donne la consommation réelle. ORBIT ne doit jamais être interprété comme un réglage des ressources de Jellyfin ou des autres applications Docker.
