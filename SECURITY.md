@@ -14,7 +14,8 @@
 
 - Les tests vérifient les en-têtes HTTP, les routes privées, les chemins d'assets et le rejet des en-têtes de rôle non fiables.
 - Le validateur du catalogue contrôle les identifiants, catégories, rôles, couleurs, descriptions et URL avant chaque validation CI.
-- GitHub Actions exécute CodeQL sur le JavaScript/TypeScript lors des changements sur `main`, des pull requests et chaque semaine.
+- GitHub Actions exécute CodeQL sur le JavaScript/TypeScript lors des pull requests, des changements sur `main` et chaque semaine ; le rapport SARIF est conservé comme artefact pendant 14 jours.
+- Pour afficher les résultats directement dans l'onglet **Security → Code scanning**, activez **Code scanning** dans les paramètres **Settings → Code security and analysis** du dépôt. Tant que ce réglage est désactivé, le workflow conserve le SARIF en artefact sans tenter de le publier.
 
 ## Signalement
 
