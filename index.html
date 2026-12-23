@@ -20,14 +20,14 @@
 </nav>
 <div class="sidebar-label spaced" data-i18n="management">GESTION</div>
 <nav class="side-nav" aria-label="Administration">
-<button class="nav-link" data-view="admin"><span class="nav-ico">⌬</span><span data-i18n="navAdmin">Zone admin</span><span class="lock-indicator" id="adminLock">⌑</span></button>
-<button class="nav-link" data-view="infrastructure"><span class="nav-ico">▤</span><span data-i18n="navInfrastructure">Infrastructure</span></button>
+<button class="nav-link" data-view="admin" data-admin-only><span class="nav-ico">⌬</span><span data-i18n="navAdmin">Zone admin</span><span class="lock-indicator" id="adminLock">⌑</span></button>
+<button class="nav-link" data-view="infrastructure" data-admin-only><span class="nav-ico">▤</span><span data-i18n="navInfrastructure">Infrastructure</span></button>
 </nav>
 <div class="sidebar-bottom"><div class="secure-card"><span>✧</span><div><strong data-i18n="privateSpace">Espace privé</strong><small data-i18n="privateSpaceDesc">Accès selon vos droits</small></div><i></i></div>
 <div class="sidebar-foot"><i class="live-dot"></i><span data-i18n="portalReady">Portail prêt</span><span class="version">v1.0</span></div></div>
 </aside>
 <main class="main-content" id="home">
-<header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu">☰</button>
+<header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">☰</button>
 <div class="breadcrumb"><span data-i18n="breadcrumbHome">Accueil</span><span>/</span><strong id="currentCrumb">Tous les services</strong></div>
 <div class="top-actions"><div class="role-pill"><i></i><span id="roleName">USER</span></div>
 <button class="icon-action" id="languageToggle" aria-label="Changer de langue"><span id="languageFlag">🇫🇷</span><span id="languageCode">FR</span></button>

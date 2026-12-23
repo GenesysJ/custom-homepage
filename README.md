@@ -6,12 +6,12 @@
 
 - Interface claire / sombre, navigation mobile et recherche instantanée.
 - Catalogue configurable, catégories, tri alphabétique et favoris.
-- Filtrage d'affichage par rôle utilisateur / administrateur.
+- Navigation d'administration masquée aux sessions utilisateur standard.
 - Décor dynamique : 4 saisons × 4 moments du jour, scènes SVG locales, aperçu manuel et mode automatique.
 - Choix de l'hémisphère nord ou sud, sans API météo ni ressource tierce.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
-- Publication multi-architecture sur GHCR à chaque tag de version.
+- Publication multi-architecture GHCR à chaque tag Git de version.
 
 ## Démarrage rapide
 
@@ -26,7 +26,11 @@ Prérequis : Docker avec le plugin Compose, ou Node.js 22+.
 docker compose up -d --build
 ```
 
-3. Ouvrez `http://IP-DU-NAS:8088`.
+3. Depuis le NAS lui-même, ouvrez `http://127.0.0.1:8088`.
+
+Par sécurité, Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
+
+Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Pour un reverse proxy dans un autre conteneur, préférez un réseau Docker commun et `expose: ["8080"]` plutôt qu'un port hôte accessible à tout le LAN.
 
 ### Node.js
 
@@ -66,7 +70,7 @@ Utilisez `"south"` pour inverser les saisons ou `enabled: false` pour désactive
 
 Modifiez la liste `services` dans `config.js`. Chaque service accepte `id`, `name`, `category`, `icon`, `accent`, `url`, `roles`, `description.fr` et `description.en`. Le marqueur `{NAS_HOST}` est remplacé par `nasHost`.
 
-Les URL `*.example.local` et `nas.local` sont des exemples à remplacer par les adresses de votre réseau.
+Les URL `*.example.local` et `nas.local` sont des exemples à remplacer par les adresses de votre réseau. Seules les URL HTTP et HTTPS sans identifiants intégrés sont acceptées.
 
 ## Rôles et sécurité — à lire
 
@@ -80,14 +84,33 @@ Par défaut, `GET /api/session` renvoie un utilisateur standard. Pour activer l'
 
 Dans ce mode, retirez le port publié directement et utilisez un réseau Docker privé avec `expose: ["8080"]`. Ne faites jamais confiance à ces en-têtes si les clients peuvent atteindre le conteneur directement.
 
-Le serveur n'expose pas son code ni ses fichiers internes. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
+Le serveur n'expose pas son code ni ses fichiers internes. Les API de session et santé ne sont jamais mises en cache ; les scènes statiques disposent d'un cache d'une journée, tandis que les fichiers d'interface sont revalidés. Aucun mot de passe, jeton API ou secret ne doit être ajouté à `config.js`. Voir [SECURITY.md](SECURITY.md).
 
-## GitHub Actions et image Docker
+## Publication Docker automatique sur GHCR
 
-- CI : vérification syntaxique, tests Node et build Docker sur push et pull request.
-- Publication : taguez une version, par exemple `v1.0.0`, pour publier `ghcr.io/genesysj/custom-homepage`.
-- Tags : `latest`, version complète, version majeure/mineure et tag Git.
-- Architectures : `linux/amd64` et `linux/arm64`, avec SBOM et provenance.
+Le workflow de release se déclenche uniquement lorsqu'un tag Git commençant par `v` est poussé. Exemple pour publier la version `v1.0.1` :
+
+```bash
+git switch main
+git pull origin main
+git tag -a v1.0.1 -m "Release v1.0.1"
+git push origin v1.0.1
+```
+
+Après réussite des tests, GitHub Actions construit les architectures `linux/amd64` et `linux/arm64`, puis publie **exactement deux tags Docker** :
+
+- `ghcr.io/genesysj/custom-homepage:v1.0.1` — tag correspondant au tag Git poussé.
+- `ghcr.io/genesysj/custom-homepage:latest` — alias de la dernière release publiée.
+
+Exemple de récupération :
+
+```bash
+docker pull ghcr.io/genesysj/custom-homepage:v1.0.1
+# ou
+docker pull ghcr.io/genesysj/custom-homepage:latest
+```
+
+La CI de vérification est appelée comme prérequis obligatoire du workflow de release : aucune image n'est publiée si les vérifications, tests HTTP ou build Docker échouent. La publication inclut SBOM et provenance.
 
 ## Personnalisation
 

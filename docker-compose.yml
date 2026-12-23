@@ -1,11 +1,13 @@
 services:
   orbit-nas-portal:
     build: .
-    image: orbit-nas-portal:local
+    image: ghcr.io/genesysj/custom-homepage:latest
     container_name: orbit-nas-portal
     restart: unless-stopped
     ports:
-      - "8088:8080"
+      # Loopback by default: put a reverse proxy in front of the portal.
+      # Set ORBIT_BIND_ADDRESS=0.0.0.0 only on a trusted LAN with firewall rules.
+      - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:8080"
     environment:
       PORT: "8080"
       PORTAL_DEFAULT_USER: "Utilisateur"
@@ -13,7 +15,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=16m,noexec,nosuid
-    cap_drop: [ALL]
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     pids_limit: 100
