@@ -35,9 +35,9 @@ jobs:
         run: docker build --pull -t orbit-nas-portal:test .
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --internal orbit-nas-portal-test-net
+          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
           docker run -d --name orbit-nas-portal-test \
-            --network orbit-nas-portal-test-net \
+            --network orbit-offline-test-net \
             --read-only \
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
