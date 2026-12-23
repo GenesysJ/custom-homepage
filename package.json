@@ -1,1 +1,16 @@
-{"name":"orbit-nas-portal","version":"1.0.0","private":true,"description":"A polished bilingual seasonal homepage for a personal NAS.","scripts":{"start":"node server.js","test":"node --test","check":"node --check server.js && node --check app.js && node --check config.js"},"engines":{"node":">=22"},"license":"UNLICENSED"}
+{
+  "name": "orbit-nas-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A polished bilingual seasonal homepage for a personal NAS.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check app.js && node --check config.js && npm run validate:services",
+    "validate:services": "node scripts/validate-services.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
