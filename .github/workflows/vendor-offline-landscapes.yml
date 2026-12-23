@@ -44,13 +44,13 @@ jobs:
           download 'snowy-teal-mountains.png' 'https://freesvg.org/img/1555188877.png'
           download 'waterfall-valley.png' 'https://freesvg.org/img/1548434630.png'
           download 'low-poly-river.png' 'https://freesvg.org/img/1541893595.png'
-          download 'autumn-lake-forest.png' 'https://freesvg.org/converts/200493/2400'
-          download 'autumn-waterfall-mountains.png' 'https://freesvg.org/converts/147203/2400'
-          download 'winter-snowy-village.png' 'https://freesvg.org/converts/170866/2400'
-          download 'mirrored-lake-mountains.png' 'https://freesvg.org/converts/166880/2400'
-          download 'rural-village-bridge.png' 'https://freesvg.org/converts/205479/2400'
-          download 'snowy-mountain-dusk.png' 'https://freesvg.org/converts/140915/2400'
-          download 'autumn-field-trees.png' 'https://freesvg.org/converts/14308/2400'
+          download 'autumn-lake-forest.png' 'https://freesvg.org/img/1546339993.png'
+          download 'autumn-waterfall-mountains.png' 'https://freesvg.org/img/1548981580.png'
+          download 'winter-snowy-village.png' 'https://freesvg.org/img/Winter-Wonderland.png'
+          download 'mirrored-lake-mountains.png' 'https://freesvg.org/img/1483210974.png'
+          download 'rural-village-bridge.png' 'https://freesvg.org/img/1546253828.png'
+          download 'snowy-mountain-dusk.png' 'https://freesvg.org/img/1543718776.png'
+          download 'autumn-field-trees.png' 'https://freesvg.org/img/1443003241.png'
 
       - name: Validate downloaded image files
         shell: bash
