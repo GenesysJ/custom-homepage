@@ -2,8 +2,9 @@
 "use strict";
 const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [];
 const SENSITIVE_QUERY_KEYS = new Set([
-  "token", "access_token", "refresh_token", "api_key", "apikey",
-  "x-api-key", "password", "passwd", "secret", "authorization", "auth"
+  "token", "accesstoken", "refreshtoken", "apikey", "xapikey",
+  "password", "passwd", "secret", "authorization", "auth",
+  "clientsecret", "signature", "sig"
 ]);
 const $ = s => document.querySelector(s), queryAll = s => [...document.querySelectorAll(s)];
 const storage = {
@@ -49,7 +50,7 @@ function urlFor(raw){
  try{
   const u=new URL(raw.replaceAll("{NAS_HOST}",String(cfg.nasHost||"nas.local")));
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";
-  if([...u.searchParams.keys()].some(key=>SENSITIVE_QUERY_KEYS.has(key.toLowerCase())))return "";
+  if([...u.searchParams.keys()].some(key=>SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))))return "";
   return u.href;
  }catch{return ""}
 }
