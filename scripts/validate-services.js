@@ -16,8 +16,9 @@ const SERVICE_KEYS = new Set([
   "id", "name", "category", "icon", "accent", "url", "roles", "description"
 ]);
 const SENSITIVE_QUERY_KEYS = new Set([
-  "token", "access_token", "refresh_token", "api_key", "apikey",
-  "x-api-key", "password", "passwd", "secret", "authorization", "auth"
+  "token", "accesstoken", "refreshtoken", "apikey", "xapikey",
+  "password", "passwd", "secret", "authorization", "auth",
+  "clientsecret", "signature", "sig"
 ]);
 
 function hasText(value, maxLength) {
@@ -155,7 +156,7 @@ function validateCatalog(config) {
         add(prefix + ".url must not contain embedded credentials.");
       }
       for (const key of parsed.searchParams.keys()) {
-        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))) {
           add(prefix + ".url must not contain credentials or tokens in query parameters.");
           break;
         }
