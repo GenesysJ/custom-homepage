@@ -86,9 +86,9 @@
     "file": "mirrored-lake-mountains.png"
   },
   {
-    "id": "rural-village-bridge",
-    "title": "Pont du village",
-    "file": "rural-village-bridge.png"
+    "id": "green-landscape-lake-tree",
+    "title": "Prairie avec arbre et lac",
+    "file": "green-landscape-lake-tree.png"
   },
   {
     "id": "snowy-mountain-dusk",
