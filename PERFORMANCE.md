@@ -1,5 +1,7 @@
 # ORBIT — budget et mesure des ressources
 
+Le conteneur et la CI utilisent Node.js 26 LTS. Le démarrage manuel reste compatible avec Node.js 22 et versions ultérieures.
+
 ## Ce que fait réellement le portail
 
 - Serveur Node.js statique : aucune base de données, aucun worker, aucune tâche planifiée et aucune dépendance npm à exécuter.
