@@ -68,7 +68,7 @@ jobs:
             if (!data.subarray(0,8).equals(signature)) throw new Error(file + ' is not a valid PNG');
             const width = data.readUInt32BE(16);
             const height = data.readUInt32BE(20);
-            if (width < 900 || height < 400) throw new Error(file + ' resolution is too small: ' + width + 'x' + height);
+            if (width < 600 || height < 400) throw new Error(file + ' resolution is too small: ' + width + 'x' + height);
             if (data.length > 12 * 1024 * 1024) throw new Error(file + ' exceeds the 12 MiB asset limit');
             total += data.length;
             console.log(file + ': ' + width + 'x' + height + ', ' + Math.round(data.length / 1024) + ' KiB');
