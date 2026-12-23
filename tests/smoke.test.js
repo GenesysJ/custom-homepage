@@ -191,6 +191,14 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   const invalidRole = clone();
   invalidRole.services[0].roles = ["everyone"];
   assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
+
+  const invalidId = clone();
+  invalidId.services[0].id = "Jelly fin";
+  assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
+
+  const apiKeyAlias = clone();
+  apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
+  assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
 test("all sixteen local seasonal scenes exist and are valid SVG documents", () => {
