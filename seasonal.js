@@ -1,6 +1,6 @@
 "use strict";
 
-/* Local CC0 landscape gallery. All image bytes live in assets/landscapes/. */
+/* Local Pexels photo gallery. All full-resolution JPEGs live in assets/landscapes/. */
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
