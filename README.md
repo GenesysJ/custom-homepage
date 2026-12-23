@@ -11,6 +11,7 @@
 - Navigation d'administration masquée aux sessions utilisateur standard.
 - Décor dynamique : 20 photographies paysagères Pexels en définition 4K, stockées dans GitHub et servies localement, stockées dans GitHub et servies localement ; aperçu manuel et mode automatique.
 - Choix de l'hémisphère nord ou sud, sans API météo ni CDN ; les 20 photos haute définition sont embarquées dans le dépôt et servies par ORBIT.
+- Galerie TV : 20 photographies Pexels originales vérifiées en amont, livrées en JPEG de 3 840 px de large et au moins 2 160 px de haut, sans agrandissement artificiel ni recadrage ; environ 65 Mo sont embarqués dans l'image Docker.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
 - Publication multi-architecture GHCR à chaque tag Git de version.
