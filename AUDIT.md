@@ -18,12 +18,15 @@
 - `oom_score_adj: 500` rend ORBIT plus sacrifiable que les processus restés à leur valeur par défaut si le noyau doit tuer un processus pour récupérer de la mémoire.
 - Les rôles ne sont pas un contrôle d'accès réseau.
 - Les URL de `config.js` sont publiques pour les utilisateurs capables de charger la homepage et ne doivent contenir aucun secret.
+- Le catalogue possède un schéma versionné et un validateur sans dépendance ; les identifiants, catégories, rôles, descriptions et URL sont vérifiés en CI.
+- Les cartes utilisent `textContent`, les liens n'acceptent que HTTP(S) et refusent les identifiants et paramètres de jeton connus.
+- CodeQL analyse le JavaScript/TypeScript lors des PR, des changements sur `main` et chaque semaine ; le SARIF est archivé 14 jours. La publication dans l'onglet Security nécessite que Code scanning soit activé dans les paramètres du dépôt.
 - Le décor change selon des plages horaires fixes ; les dates de saisons sont approximatives.
 - Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI
 
-- Vérification syntaxique Node.js et tests HTTP.
+- Vérification syntaxique Node.js, validation du catalogue et tests HTTP.
 - Vérification des en-têtes CSP, du bind loopback par défaut et des chemins privés.
 - Tests des limites HTTP, de cache ETag et de sobriété des effets graphiques.
 - Construction Docker et exécution sous 0,25 vCPU, 64 Mio, 32 PIDs, FS lecture seule, non-root, sans capabilities.

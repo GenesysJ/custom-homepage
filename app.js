@@ -1,7 +1,12 @@
 (() => {
 "use strict";
 const cfg = window.ORBIT_CONFIG || {}, services = Array.isArray(cfg.services) ? cfg.services : [];
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const SENSITIVE_QUERY_KEYS = new Set([
+  "token", "accesstoken", "refreshtoken", "apikey", "xapikey",
+  "password", "passwd", "secret", "authorization", "auth",
+  "clientsecret", "signature", "sig"
+]);
+const $ = s => document.querySelector(s), queryAll = s => [...document.querySelectorAll(s)];
 const storage = {
   get(k,d){try{return localStorage.getItem(k) ?? d}catch{return d}},
   set(k,v){try{localStorage.setItem(k,v)}catch{}}
@@ -22,8 +27,8 @@ const crumbs={all:"allCrumb",favorites:"favCrumb",media:"mediaCrumb",downloads:"
 function text(selector,value){const n=$(selector);if(n)n.textContent=value}
 function translate(){
  document.documentElement.lang=lang;
- $$("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
- $$("[data-i18n-placeholder]").forEach(n=>n.placeholder=t(n.dataset.i18nPlaceholder));
+ queryAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));
+ queryAll("[data-i18n-placeholder]").forEach(n=>n.placeholder=t(n.dataset.i18nPlaceholder));
  text("#languageFlag",lang==="fr"?"🇫🇷":"🇬🇧");text("#languageCode",lang.toUpperCase());
  $("#sortSelect").setAttribute("aria-label",lang==="fr"?"Trier les services":"Sort services");
  $("#languageToggle").setAttribute("aria-label",lang==="fr"?"Switch to English":"Passer en français");
@@ -45,6 +50,7 @@ function urlFor(raw){
  try{
   const u=new URL(raw.replaceAll("{NAS_HOST}",String(cfg.nasHost||"nas.local")));
   if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";
+  if([...u.searchParams.keys()].some(key=>SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))))return "";
   return u.href;
  }catch{return ""}
 }
@@ -64,14 +70,14 @@ function card(s){
  const el=document.createElement("article");el.className="service-card";
  el.style.setProperty("--service-accent",/^#[0-9a-f]{6}$/i.test(s.accent||"")?s.accent:"#9b8cff");
  const top=document.createElement("div");top.className="card-top";
- const icon=document.createElement("span");icon.className="service-icon";icon.textContent=s.icon||"✦";
+ const icon=document.createElement("span");icon.className="service-icon";icon.textContent=s.icon||"✦";icon.setAttribute("aria-hidden","true");
  const cat=document.createElement("small");cat.className="service-category";cat.textContent=t("category"+(s.category||"all").charAt(0).toUpperCase()+(s.category||"all").slice(1));top.append(icon,cat);
  const title=document.createElement("h4");title.textContent=s.name;
  const desc=document.createElement("p");desc.textContent=(s.description&&s.description[lang])||"";
  const actions=document.createElement("div");actions.className="service-actions";
  const href=urlFor(s.url),open=document.createElement(href?"a":"span");open.className="open-service";open.textContent=href?t("open")+" ↗":t("noUrl");
- if(href){open.href=href;open.target="_blank";open.rel="noopener noreferrer"}else open.classList.add("disabled");
- const fav=document.createElement("button");fav.className="favorite-button"+(favorites.has(s.id)?" is-favorite":"");fav.type="button";fav.textContent=favorites.has(s.id)?"★":"☆";fav.title=favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd");fav.setAttribute("aria-pressed",String(favorites.has(s.id)));fav.addEventListener("click",()=>toggleFavorite(s.id));
+ if(href){open.href=href;open.target="_blank";open.rel="noopener noreferrer";open.setAttribute("aria-label",t("open")+" "+s.name)}else open.classList.add("disabled");
+ const fav=document.createElement("button");fav.className="favorite-button"+(favorites.has(s.id)?" is-favorite":"");fav.type="button";fav.textContent=favorites.has(s.id)?"★":"☆";fav.title=favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd");fav.setAttribute("aria-label",(favorites.has(s.id)?t("favoriteRemove"):t("favoriteAdd"))+": "+s.name);fav.setAttribute("aria-pressed",String(favorites.has(s.id)));fav.addEventListener("click",()=>toggleFavorite(s.id));
  actions.append(open,fav);el.append(top,title,desc,actions);return el;
 }
 function renderCategories(){
@@ -90,7 +96,7 @@ function render(){
  const shown=services.filter(allowed),saved=shown.filter(s=>favorites.has(s.id));
  text("#availableCount",String(shown.length));text("#favoriteStat",String(saved.length));text("#favCount",String(saved.length));text("#pinnedCount",String(saved.length));
  $("#pinnedGrid").replaceChildren(...saved.map(card));$("#favoritesEmpty").hidden=saved.length>0;
- $$(".nav-link").forEach(n=>{
+ queryAll(".nav-link").forEach(n=>{
   const active=n.dataset.view===view;
   n.classList.toggle("active",active);
   if(active)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");
@@ -106,7 +112,7 @@ function greeting(){
  text("#userAvatar",(session.name.trim()[0]||"U").toUpperCase());
  text("#roleName",session.role.toUpperCase());
  $("#adminLock").hidden=session.role==="admin";
- $$("[data-admin-only]").forEach(node=>{node.hidden=session.role!=="admin"});
+ queryAll("[data-admin-only]").forEach(node=>{node.hidden=session.role!=="admin"});
 }
 async function loadSession(){
  try{const r=await fetch("/api/session",{headers:{Accept:"application/json"},cache:"no-store"});if(r.ok){const d=await r.json();session={role:d.role==="admin"?"admin":"user",name:typeof d.name==="string"&&d.name.trim()?d.name.trim().slice(0,40):"Utilisateur"}}}catch{}
@@ -143,7 +149,7 @@ function refreshScene(){
 }
 function stepScene(n){autoScene=false;sceneIndex=(sceneIndex+n+16)%16;manualScene={season:seasons[Math.floor(sceneIndex/4)],period:periods[sceneIndex%4]};refreshScene()}
 function bind(){
- $$(".nav-link").forEach(b=>b.addEventListener("click",()=>{
+ queryAll(".nav-link").forEach(b=>b.addEventListener("click",()=>{
   view=b.dataset.view;category="all";$("#serviceSearch").value="";
   $("#sidebar").classList.remove("open");$("#mobileMenu").setAttribute("aria-expanded","false");
   renderCategories();render();
