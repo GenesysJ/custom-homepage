@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check app.js && node --check config.js && npm run validate:services",
+    "check": "node --check server.js && node --check seasonal.js && node --check app.js && node --check config.js && npm run validate:services",
     "validate:services": "node scripts/validate-services.js"
   },
   "engines": {
