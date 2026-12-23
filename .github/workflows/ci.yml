@@ -48,7 +48,7 @@ jobs:
             --oom-score-adj 500 \
             -p 127.0.0.1:18080:8080 \
             orbit-nas-portal:test
-          trap 'docker rm --force orbit-nas-portal-test >/dev/null 2>&1 || true; docker network rm orbit-nas-portal-test-net >/dev/null 2>&1 || true' EXIT
+          trap 'docker rm --force orbit-nas-portal-test >/dev/null 2>&1 || true; docker network rm orbit-offline-test-net >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:18080/api/health >/dev/null; then
               break
@@ -58,7 +58,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:18080/api/health
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-nas-portal-test wget -q -O /dev/null http://127.0.0.1:8080/api/health
-          test "$(docker network inspect --format='{{.Internal}}' orbit-nas-portal-test-net)" = "true"
+          test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
           docker exec orbit-nas-portal-test node -e '
             const net = require("node:net");
             const socket = net.createConnection({host:"1.1.1.1",port:443});
