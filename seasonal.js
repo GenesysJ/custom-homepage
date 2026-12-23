@@ -1,104 +1,149 @@
 "use strict";
 
-/* Local CC0 landscape gallery. All image bytes live in assets/landscapes/. */
+/* Local Pexels photo gallery. All full-resolution JPEGs live in assets/landscapes/. */
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
   const SCENE_LIBRARY = Object.freeze([
   {
-    "id": "countryside-farmhouse",
-    "title": "Hameau de campagne",
-    "file": "countryside-farmhouse.png"
+    "id": "alpine-lake-morning",
+    "title": "Lac alpin et forêt",
+    "file": "alpine-lake-morning.jpg",
+    "author": "Francesco Ungaro",
+    "source": "https://www.pexels.com/photo/breathtaking-mountain-landscape-with-lake-view-29512276/"
   },
   {
-    "id": "stone-cottage-stream",
-    "title": "Cottage au bord du ruisseau",
-    "file": "stone-cottage-stream.png"
+    "id": "mirror-lake-forest",
+    "title": "Reflet des montagnes dans le lac",
+    "file": "mirror-lake-forest.jpg",
+    "author": "eberhard grossgasteiger",
+    "source": "https://www.pexels.com/photo/mountainous-landscape-reflecting-in-water-14730091/"
   },
   {
-    "id": "pine-river-hills",
-    "title": "Rivière dans les collines",
-    "file": "pine-river-hills.png"
+    "id": "rocky-mountain-lake",
+    "title": "Lac au pied des montagnes rocheuses",
+    "file": "rocky-mountain-lake.jpg",
+    "author": "Alex Moliski",
+    "source": "https://www.pexels.com/photo/a-mountain-lake-surrounded-by-trees-and-rocks-27602346/"
   },
   {
-    "id": "rolling-green-meadow",
-    "title": "Prairies vallonnées",
-    "file": "rolling-green-meadow.png"
+    "id": "pine-forest-lake",
+    "title": "Lac dans la forêt de pins",
+    "file": "pine-forest-lake.jpg",
+    "author": "Jaralol",
+    "source": "https://www.pexels.com/photo/a-lake-surrounded-by-trees-and-mountains-28246327/"
   },
   {
-    "id": "bare-tree-lake",
-    "title": "Lac et collines",
-    "file": "bare-tree-lake.png"
+    "id": "turquoise-mountain-lake",
+    "title": "Lac turquoise en montagne",
+    "file": "turquoise-mountain-lake.jpg",
+    "author": "Lars Mai",
+    "source": "https://www.pexels.com/photo/forest-and-mountain-near-lake-4122448/"
   },
   {
-    "id": "mountain-lake",
-    "title": "Lac de montagne",
-    "file": "mountain-lake.png"
+    "id": "alpine-lake-forest",
+    "title": "Lac alpin entouré de forêt",
+    "file": "alpine-lake-forest.jpg",
+    "author": "Birtakımhisler",
+    "source": "https://www.pexels.com/photo/scenic-mountain-lake-surrounded-by-forest-32675593/"
   },
   {
-    "id": "teal-mountain-lake",
-    "title": "Montagnes bleutées",
-    "file": "teal-mountain-lake.png"
+    "id": "misty-mountain-dusk",
+    "title": "Cimes dans la brume au crépuscule",
+    "file": "misty-mountain-dusk.jpg",
+    "author": "Diogo Miranda",
+    "source": "https://www.pexels.com/photo/scenic-mountain-lake-at-dusk-with-foggy-peaks-30322574/"
   },
   {
-    "id": "coastal-cliffs",
-    "title": "Falaises du littoral",
-    "file": "coastal-cliffs.png"
+    "id": "river-rainforest-aerial",
+    "title": "Rivière dans la forêt tropicale",
+    "file": "river-rainforest-aerial.jpg",
+    "author": "Mikhail Nilov",
+    "source": "https://www.pexels.com/photo/waterfalls-and-a-river-in-a-rain-forest-in-aerial-photography-8332636/"
   },
   {
-    "id": "green-hills-lake",
-    "title": "Colline au bord du lac",
-    "file": "green-hills-lake.png"
+    "id": "autumn-waterfall",
+    "title": "Cascade au milieu des feuilles d’automne",
+    "file": "autumn-waterfall.jpg",
+    "author": "Petr Ganaj",
+    "source": "https://www.pexels.com/photo/waterfalls-on-rocky-ground-4072442/"
   },
   {
-    "id": "snowy-teal-mountains",
-    "title": "Forêt sous les sommets enneigés",
-    "file": "snowy-teal-mountains.png"
+    "id": "winter-frozen-lake",
+    "title": "Lac gelé sous la neige",
+    "file": "winter-frozen-lake.jpg",
+    "author": "Elger Toss",
+    "source": "https://www.pexels.com/photo/winter-landscape-with-snowy-forest-and-frozen-lake-30172317/"
   },
   {
-    "id": "waterfall-valley",
-    "title": "Vallée et cascade",
-    "file": "waterfall-valley.png"
+    "id": "autumn-lake",
+    "title": "Lac bordé d’arbres aux couleurs d’automne",
+    "file": "autumn-lake.jpg",
+    "author": "photoGraph",
+    "source": "https://www.pexels.com/photo/landscape-with-lake-and-autumn-forest-6151243/"
   },
   {
-    "id": "low-poly-river",
-    "title": "Vallée géométrique",
-    "file": "low-poly-river.png"
+    "id": "golden-hills",
+    "title": "Collines boisées dans la lumière dorée",
+    "file": "golden-hills.jpg",
+    "author": "Vash Project",
+    "source": "https://www.pexels.com/photo/green-forest-on-hills-20042137/"
   },
   {
-    "id": "autumn-lake-forest",
-    "title": "Lac et forêt d’automne",
-    "file": "autumn-lake-forest.png"
+    "id": "sea-cliffs-aerial",
+    "title": "Falaises et mer turquoise vues du ciel",
+    "file": "sea-cliffs-aerial.jpg",
+    "author": "Taylor Marx",
+    "source": "https://www.pexels.com/photo/sea-beach-and-cliff-11448178/"
   },
   {
-    "id": "autumn-waterfall-mountains",
-    "title": "Montagnes et cascade d’automne",
-    "file": "autumn-waterfall-mountains.png"
+    "id": "mediterranean-coast",
+    "title": "Crique méditerranéenne aux falaises rouges",
+    "file": "mediterranean-coast.jpg",
+    "author": "SlimMars 13",
+    "source": "https://www.pexels.com/photo/aerial-view-of-a-coastal-cliff-13136778/"
   },
   {
-    "id": "winter-snowy-village",
-    "title": "Village sous la neige",
-    "file": "winter-snowy-village.png"
+    "id": "meadow-sunset",
+    "title": "Herbes de prairie au soleil couchant",
+    "file": "meadow-sunset.jpg",
+    "author": "James Owen",
+    "source": "https://www.pexels.com/photo/rural-field-at-sunset-4928049/"
   },
   {
-    "id": "mirrored-lake-mountains",
-    "title": "Montagnes reflétées dans le lac",
-    "file": "mirrored-lake-mountains.png"
+    "id": "green-fields-sunset",
+    "title": "Champs vallonnés à la lumière du soir",
+    "file": "green-fields-sunset.jpg",
+    "author": "Igor Meghega",
+    "source": "https://www.pexels.com/photo/a-magical-landscape-with-the-sunset-16547167/"
   },
   {
-    "id": "green-landscape-lake-tree",
-    "title": "Prairie avec arbre et lac",
-    "file": "green-landscape-lake-tree.png"
+    "id": "trentino-alpine-lake",
+    "title": "Lac et sommets du Trentin",
+    "file": "trentino-alpine-lake.jpg",
+    "author": "Alessandro Bonfiglio",
+    "source": "https://www.pexels.com/photo/landscape-of-the-mountains-and-a-lake-20462573/"
   },
   {
-    "id": "snowy-mountain-dusk",
-    "title": "Lac alpin au crépuscule",
-    "file": "snowy-mountain-dusk.png"
+    "id": "forest-waterfall",
+    "title": "Cascade dans une forêt brumeuse",
+    "file": "forest-waterfall.jpg",
+    "author": "fred 9527",
+    "source": "https://www.pexels.com/photo/a-waterfall-in-a-forest-with-green-water-27631650/"
   },
   {
-    "id": "autumn-field-trees",
-    "title": "Campagne aux couleurs d’automne",
-    "file": "autumn-field-trees.png"
+    "id": "mountain-waterfall",
+    "title": "Cascade au creux des montagnes",
+    "file": "mountain-waterfall.jpg",
+    "author": "Lorenza Magnaghi",
+    "source": "https://www.pexels.com/photo/majestic-mountain-landscape-with-waterfall-31653607/"
+  },
+  {
+    "id": "sunlit-meadow",
+    "title": "Prairie brumeuse au soleil couchant",
+    "file": "sunlit-meadow.jpg",
+    "author": "Cristina Tarantino",
+    "source": "https://www.pexels.com/photo/view-of-a-countryside-field-with-trees-and-hills-in-the-background-at-sunset-16677272/"
   }
 ].map(item => Object.freeze(item)));
   const SCENE_VARIANT_COUNT = SCENE_LIBRARY.length;

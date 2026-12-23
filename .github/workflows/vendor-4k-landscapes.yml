@@ -1,0 +1,138 @@
+name: Vendor offline 4K landscape photography
+
+on:
+  push:
+    branches:
+      - feat/4k-landscape-photography
+    paths:
+      - .github/workflows/vendor-4k-landscapes.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Install image processing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+
+      - name: Download original photography and prepare full-width 4K JPEGs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/landscapes
+          rm -f assets/landscapes/*.png assets/landscapes/*.jpg
+
+          download_4k() {
+            local filename="$1"
+            local url="$2"
+            local source="/tmp/orbit-${filename}.source.jpg"
+            local output="assets/landscapes/${filename}"
+
+            echo "Downloading original photograph: ${filename}"
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+              --connect-timeout 20 --max-time 240 \
+              --user-agent 'Mozilla/5.0 ORBIT offline 4K photo vendor' \
+              "$url" --output "$source"
+
+            local source_dimensions
+            source_dimensions=$(magick identify -format '%w %h' "$source")
+            read -r source_width source_height <<< "$source_dimensions"
+            echo "Source dimensions: ${source_width}x${source_height}"
+            if (( source_width < 3840 || source_height < 2160 )); then
+              echo "Refusing to upscale a source below UHD: ${filename}" >&2
+              exit 1
+            fi
+
+            # Resize by width only. The original aspect ratio and full composition are preserved.
+            magick "$source" -auto-orient -colorspace sRGB -resize '3840x' \
+              -strip -sampling-factor 4:4:4 -quality 92 "$output"
+
+            local output_dimensions
+            output_dimensions=$(magick identify -format '%w %h' "$output")
+            read -r output_width output_height <<< "$output_dimensions"
+            if (( output_width != 3840 || output_height < 2160 )); then
+              echo "Invalid prepared UHD dimensions: ${filename} ${output_dimensions}" >&2
+              exit 1
+            fi
+            local bytes
+            bytes=$(stat -c '%s' "$output")
+            if (( bytes < 50000 || bytes > 25165824 )); then
+              echo "Unexpected JPEG size: ${filename} ${bytes} bytes" >&2
+              exit 1
+            fi
+            echo "Prepared: ${filename} ${output_dimensions}, ${bytes} bytes"
+            rm -f "$source"
+          }
+
+          download_4k 'alpine-lake-morning.jpg' 'https://images.pexels.com/photos/29512276/pexels-photo-29512276.jpeg?cs=srgb&dl=pexels-francesco-ungaro-29512276.jpg&fm=jpg'
+          download_4k 'mirror-lake-forest.jpg' 'https://images.pexels.com/photos/14730091/pexels-photo-14730091.jpeg?cs=srgb&dl=pexels-eberhardgross-14730091.jpg&fm=jpg'
+          download_4k 'rocky-mountain-lake.jpg' 'https://images.pexels.com/photos/27602346/pexels-photo-27602346.jpeg?cs=srgb&dl=pexels-alexmoliski-27602346.jpg&fm=jpg'
+          download_4k 'pine-forest-lake.jpg' 'https://images.pexels.com/photos/28246327/pexels-photo-28246327.jpeg?cs=srgb&dl=pexels-jaralol-28246327.jpg&fm=jpg'
+          download_4k 'turquoise-mountain-lake.jpg' 'https://images.pexels.com/photos/4122448/pexels-photo-4122448.jpeg?cs=srgb&dl=pexels-larsmai-4122448.jpg&fm=jpg'
+          download_4k 'alpine-lake-forest.jpg' 'https://images.pexels.com/photos/32675593/pexels-photo-32675593.jpeg?cs=srgb&dl=pexels-birtakimhisler-1625965288-32675593.jpg&fm=jpg'
+          download_4k 'misty-mountain-dusk.jpg' 'https://images.pexels.com/photos/30322574/pexels-photo-30322574.jpeg?cs=srgb&dl=pexels-diogo-miranda-2044514-30322574.jpg&fm=jpg'
+          download_4k 'river-rainforest-aerial.jpg' 'https://images.pexels.com/photos/8332636/pexels-photo-8332636.jpeg?cs=srgb&dl=pexels-mikhail-nilov-8332636.jpg&fm=jpg'
+          download_4k 'autumn-waterfall.jpg' 'https://images.pexels.com/photos/4072442/pexels-photo-4072442.jpeg?cs=srgb&dl=pexels-ganajp-4072442.jpg&fm=jpg'
+          download_4k 'winter-frozen-lake.jpg' 'https://images.pexels.com/photos/30172317/pexels-photo-30172317.jpeg?cs=srgb&dl=pexels-elger-toss-2148182888-30172317.jpg&fm=jpg'
+          download_4k 'autumn-lake.jpg' 'https://images.pexels.com/photos/6151243/pexels-photo-6151243.jpeg?cs=srgb&dl=pexels-photograph-6151243.jpg&fm=jpg'
+          download_4k 'golden-hills.jpg' 'https://images.pexels.com/photos/20042137/pexels-photo-20042137.jpeg?cs=srgb&dl=pexels-vashprjct-20042137.jpg&fm=jpg'
+          download_4k 'sea-cliffs-aerial.jpg' 'https://images.pexels.com/photos/11448178/pexels-photo-11448178.jpeg?cs=srgb&dl=pexels-taylor-marx-194183145-11448178.jpg&fm=jpg'
+          download_4k 'mediterranean-coast.jpg' 'https://images.pexels.com/photos/13136778/pexels-photo-13136778.jpeg?cs=srgb&dl=pexels-slimmars-13-197677686-13136778.jpg&fm=jpg'
+          download_4k 'meadow-sunset.jpg' 'https://images.pexels.com/photos/4928049/pexels-photo-4928049.jpeg?cs=srgb&dl=pexels-james-owen-1519323-4928049.jpg&fm=jpg'
+          download_4k 'green-fields-sunset.jpg' 'https://images.pexels.com/photos/16547167/pexels-photo-16547167.jpeg?cs=srgb&dl=pexels-igor-meghega-315695093-16547167.jpg&fm=jpg'
+          download_4k 'trentino-alpine-lake.jpg' 'https://images.pexels.com/photos/20462573/pexels-photo-20462573.jpeg?cs=srgb&dl=pexels-alessandro-bonfiglio-2467683-20462573.jpg&fm=jpg'
+          download_4k 'forest-waterfall.jpg' 'https://images.pexels.com/photos/27631650/pexels-photo-27631650.jpeg?cs=srgb&dl=pexels-fred-9527-102942522-27631650.jpg&fm=jpg'
+          download_4k 'mountain-waterfall.jpg' 'https://images.pexels.com/photos/31653607/pexels-photo-31653607.jpeg?cs=srgb&dl=pexels-lorenza-magnaghi-660554185-31653607.jpg&fm=jpg'
+          download_4k 'sunlit-meadow.jpg' 'https://images.pexels.com/photos/16677272/pexels-photo-16677272.jpeg?cs=srgb&dl=pexels-cristina-tarantino-547912686-16677272.jpg&fm=jpg'
+
+      - name: Validate the complete offline 4K photo library
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(assets/landscapes/*.jpg)
+          test "${#files[@]}" -eq 20
+          total=0
+          for file in "${files[@]}"; do
+            dimensions=$(magick identify -format '%w %h' "$file")
+            read -r width height <<< "$dimensions"
+            test "$width" -eq 3840
+            test "$height" -ge 2160
+            bytes=$(stat -c '%s' "$file")
+            test "$bytes" -gt 50000
+            test "$bytes" -le 25165824
+            total=$((total + bytes))
+            echo "$file: ${dimensions}, ${bytes} bytes"
+          done
+          test "$total" -lt 209715200
+          if compgen -G 'assets/landscapes/*.png' > /dev/null; then
+            echo 'Legacy PNG illustrations must not remain in the gallery' >&2
+            exit 1
+          fi
+          echo "Validated 20 genuine high-resolution photographs: ${total} bytes total."
+
+      - name: Commit offline 4K photo assets to the feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/landscapes
+          if git diff --cached --quiet; then
+            echo 'All 4K photo assets are already committed.'
+            exit 0
+          fi
+          git commit -m 'Vendor 20 full-width 4K landscape photographs'
+          # Rebase if another repository edit landed while the photo originals were downloading.
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"

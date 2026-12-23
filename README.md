@@ -9,8 +9,9 @@
 - Interface claire / sombre, navigation mobile et recherche instantanée.
 - Catalogue configurable, catégories, tri alphabétique et favoris.
 - Navigation d'administration masquée aux sessions utilisateur standard.
-- Décor dynamique : 19 illustrations paysagères originales sous licence CC0, stockées dans GitHub et servies localement ; aperçu manuel et mode automatique.
-- Choix de l'hémisphère nord ou sud, sans API météo ni CDN ; les 19 images sont embarquées dans le dépôt et servies par ORBIT.
+- Décor dynamique : 20 photographies paysagères Pexels en définition 4K, stockées dans GitHub et servies localement, stockées dans GitHub et servies localement ; aperçu manuel et mode automatique.
+- Choix de l'hémisphère nord ou sud, sans API météo ni CDN ; les 20 photos haute définition sont embarquées dans le dépôt et servies par ORBIT.
+- Galerie TV : 20 photographies Pexels originales vérifiées en amont, livrées en JPEG de 3 840 px de large et au moins 2 160 px de haut, sans agrandissement artificiel ni recadrage ; environ 65 Mo sont embarqués dans l'image Docker.
 - Serveur Node.js minimal, en-têtes HTTP défensifs et endpoint de session optionnel.
 - Conteneur Docker non-root, système de fichiers en lecture seule et CI.
 - Publication multi-architecture GHCR à chaque tag Git de version.
@@ -58,7 +59,7 @@ Les badges en haut de ce README reflètent automatiquement le dernier résultat 
 
 ## Décor paysager automatique — fonctionnement hors ligne
 
-Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard parmi 19 illustrations paysagères originales publiées sous licence CC0. Les fichiers PNG sont stockés dans `assets/landscapes/` et font partie du dépôt Git : aucune image n'est chargée depuis FreeSVG, Openclipart, un CDN ou un autre site.
+Le décor est **automatique dès l'ouverture** : ORBIT sélectionne au hasard parmi 20 photographies originales publiées sous la licence Pexels. Les fichiers JPEG 4K sont stockés dans `assets/landscapes/` et font partie du dépôt Git : aucune image n'est chargée depuis Pexels, un CDN ou un autre site.
 
 Le visuel sélectionné reste stable pendant le créneau courant. Une teinte discrète fait évoluer l'ambiance selon le printemps, l'été, l'automne ou l'hiver et selon l'aube, la journée, le coucher du soleil ou la nuit. L'image d'origine n'est jamais redessinée par ORBIT.
 
@@ -70,7 +71,7 @@ Configuration dans `config.js` :
 seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
-Les boutons `‹` et `›` permettent de parcourir les combinaisons saison/période ; chaque étape choisit un autre visuel. Le mode **AUTO** réactive la sélection selon la date et l'heure locales. La liste des œuvres, auteurs, pages sources et licences est conservée dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md).
+Les boutons `‹` et `›` permettent de parcourir les combinaisons saison/période ; chaque étape choisit un autre visuel. Le mode **AUTO** réactive la sélection selon la date et l'heure locales. La liste des photographies, auteurs, définitions d'origine et pages Pexels est conservée dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md).
 
 ## Ajouter un service
 
@@ -133,4 +134,4 @@ Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32
 
 ## Personnalisation
 
-Le fichier `config.js` contient les services et préférences. Les 19 PNG d'illustrations sont conservés dans `assets/landscapes/` ; la bibliothèque locale est définie dans `seasonal.js` et les sources CC0 sont listées dans `LANDSCAPE_SOURCES.md`. La homepage et le conteneur ne font aucun téléchargement d'image à l'exécution.
+Le fichier `config.js` contient les services et préférences. Les 20 photos JPEG sont conservées dans `assets/landscapes/` ; chaque fichier est livré en largeur 3 840 px, sans recadrage ni agrandissement artificiel. La bibliothèque et les crédits photographiques sont définis dans `seasonal.js` et `LANDSCAPE_SOURCES.md`. La homepage et le conteneur ne font aucun téléchargement d'image à l'exécution.
