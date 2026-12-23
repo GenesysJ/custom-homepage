@@ -62,7 +62,7 @@ function createServer(env = process.env) {
   const trustProxyHeaders = env.TRUST_PROXY_HEADERS === "true";
   const defaultName = normalizeName(env.PORTAL_DEFAULT_USER, "Utilisateur");
 
-  return http.createServer((request, response) => {
+  const server = http.createServer((request, response) => {
     applySecurityHeaders(response);
 
     let url;
@@ -149,7 +149,16 @@ function createServer(env = process.env) {
       const etag = '"' + crypto.createHash("sha256").update(content).digest("base64url") + '"' ;
       const cacheControl = isAsset ? "public, max-age=86400" : "no-cache";
 
-      if (request.headers["if-none-match"] === etag) {
+      const ifNoneMatch = request.headers["if-none-match"];
+      const etagMatches = typeof ifNoneMatch === "string" && (
+        ifNoneMatch.trim() === "*" ||
+        ifNoneMatch.split(",").some(candidate => {
+          const tag = candidate.trim();
+          return tag === etag || tag === "W/" + etag;
+        })
+      );
+
+      if (etagMatches) {
         response.writeHead(304, { "Cache-Control": cacheControl, ETag: etag });
         response.end();
         return;
@@ -165,6 +174,15 @@ function createServer(env = process.env) {
       else response.end(content);
     });
   });
+
+  // Bound slow clients and keep-alive sockets on a small, LAN-facing service.
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 50;
+  server.maxRequestsPerSocket = 1_000;
+
+  return server;
 }
 
 if (require.main === module) {
