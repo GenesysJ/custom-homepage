@@ -15,7 +15,7 @@
 
 ## Démarrage rapide
 
-Prérequis : Docker avec le plugin Compose, ou Node.js 22+.
+Prérequis : Docker avec le plugin Compose, ou Node.js 26 LTS recommandé (Node.js 22+ reste compatible pour un lancement manuel).
 
 ### Docker Compose
 
