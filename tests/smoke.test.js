@@ -88,11 +88,15 @@ test("homepage is served with defensive response headers", async () => {
 });
 
 test("local landscape images are served by the homepage and cache without remote access", async () => {
-  const image = await fetch(origin + "/assets/landscapes/countryside-farmhouse.png");
+  const image = await fetch(origin + "/assets/landscapes/alpine-lake-morning.jpg");
   assert.equal(image.status, 200);
-  assert.match(image.headers.get("content-type"), /image\/png/);
+  assert.match(image.headers.get("content-type"), /image\/jpeg/);
   assert.equal(image.headers.get("cache-control"), "public, max-age=86400");
-  assert.deepEqual(Array.from(new Uint8Array(await image.arrayBuffer()).subarray(0,8)), [137,80,78,71,13,10,26,10]);
+  const content = Buffer.from(await image.arrayBuffer());
+  assert.deepEqual(Array.from(content.subarray(0,3)), [255,216,255]);
+  const dimensions = readJpegDimensions(content);
+  assert.equal(dimensions.width, 3840);
+  assert.ok(dimensions.height >= 2160);
 });
 
 test("static resources use revalidation while APIs are never cached", async () => {
@@ -123,7 +127,8 @@ test("HEAD requests return headers without a response body", async () => {
 test("asset paths are allow-listed and server source is not exposed", async () => {
   assert.equal((await fetch(origin + "/styles.css")).status, 200);
   assert.equal((await fetch(origin + "/assets/favicon.svg")).status, 200);
-  assert.equal((await fetch(origin + "/assets/landscapes/countryside-farmhouse.png")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/alpine-lake-morning.jpg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/countryside-farmhouse.png")).status, 404);
   assert.equal((await fetch(origin + "/assets/seasonal/spring-day.svg")).status, 404);
   assert.equal((await fetch(origin + "/server.js")).status, 404);
   assert.equal((await fetch(origin + "/package.json")).status, 404);
@@ -212,38 +217,70 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
-test("landscape image library contains 19 unique locally stored CC0 PNGs", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 19);
-  assert.equal(SCENE_LIBRARY.length, 19);
+function readJpegDimensions(buffer) {
+  assert.deepEqual(Array.from(buffer.subarray(0, 3)), [255, 216, 255], "asset must be a JPEG");
+  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset < buffer.length) {
+    if (buffer[offset] !== 0xff) { offset++; continue; }
+    while (buffer[offset] === 0xff) offset++;
+    const marker = buffer[offset++];
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > buffer.length) break;
+    const length = buffer.readUInt16BE(offset);
+    if (frameMarkers.has(marker)) {
+      if (length < 7 || offset + 7 > buffer.length) break;
+      return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
+    }
+    if (marker === 0xda || length < 2) break;
+    offset += length;
+  }
+  throw new Error("JPEG dimensions could not be decoded");
+}
+
+test("landscape library contains 20 full-resolution 4K local photographs", () => {
+  assert.equal(SCENE_VARIANT_COUNT, 20);
+  assert.equal(SCENE_LIBRARY.length, 20);
   const ids = new Set(), files = new Set();
+  const directory = path.join(__dirname, "..", "assets", "landscapes");
+  const onDisk = fs.readdirSync(directory).sort();
+  assert.equal(onDisk.length, 20, "only the 20 selected 4K photos should be vendored");
+  assert.ok(onDisk.every(file => file.endsWith(".jpg")), "all landscape assets must be JPEG");
+  let total = 0;
   for (const scene of SCENE_LIBRARY) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.file, /^[a-z0-9-]+\.png$/);
+    assert.match(scene.file, /^[a-z0-9-]+\.jpg$/);
+    assert.ok(scene.author.length > 1, "photographer credit is required");
+    assert.match(scene.source, /^https:\/\/www\.pexels\.com\/photo\//);
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
     assert.ok(!files.has(scene.file), "local filenames must be unique");
-    const file = path.join(__dirname, "..", "assets", "landscapes", scene.file);
+    const file = path.join(directory, scene.file);
     assert.ok(fs.existsSync(file), "image file must be committed to the repository");
     const content = fs.readFileSync(file);
-    assert.deepEqual(Array.from(content.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10], "each asset must be a real PNG");
-    assert.ok(content.length > 10_000 && content.length < 12 * 1024 * 1024, "image dimensions and weight must remain suitable for a homepage");
+    const dimensions = readJpegDimensions(content);
+    assert.equal(dimensions.width, 3840, "each image must be rendered at 3840 px wide, not upscaled");
+    assert.ok(dimensions.height >= 2160, "each image must retain at least UHD vertical resolution");
+    assert.ok(content.length > 50_000 && content.length < 24 * 1024 * 1024, "JPEG quality and file size must stay suitable for 4K display");
+    total += content.length;
     ids.add(scene.id); files.add(scene.file);
   }
-  assert.equal(ids.size, 19);
-  assert.equal(files.size, 19);
+  assert.equal(ids.size, 20);
+  assert.equal(files.size, 20);
+  assert.ok(total < 200 * 1024 * 1024, "total vendored photo library must remain below 200 MiB");
 });
 
 test("scene catalogue returns only local image paths and applies seasonal tints", () => {
-  assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/countryside-farmhouse.png");
-  assert.equal(sceneUrl("winter", "night", 18), "/assets/landscapes/autumn-field-trees.png");
-  assert.equal(sceneSource(0).id, "countryside-farmhouse");
+  assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/alpine-lake-morning.jpg");
+  assert.equal(sceneUrl("winter", "night", 19), "/assets/landscapes/sunlit-meadow.jpg");
+  assert.equal(sceneSource(0).id, "alpine-lake-morning");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 19), /variant/);
+  assert.throws(() => sceneUrl("spring", "day", 20), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 9);
-  assert.equal(chooseSceneVariant(() => 0.51, 9), 10);
+  assert.equal(chooseSceneVariant(() => 0.51), 10);
+  assert.equal(chooseSceneVariant(() => 0.51, 10), 11);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
