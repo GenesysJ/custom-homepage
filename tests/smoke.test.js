@@ -254,9 +254,11 @@ test("seasonal selector is loaded locally before the homepage application", asyn
   const source = await fetch(origin + "/seasonal.js");
   assert.equal(source.status, 200);
   assert.match(source.headers.get("content-type"), /javascript/);
+  const sourceText = await source.text();
+  assert.match(sourceText, /function seasonAt/);
   const htmlText = await html.text();
+  assert.match(htmlText, /<script defer src="\/seasonal\.js"><\/script>/);
   assert.ok(htmlText.indexOf('src="/seasonal.js"') < htmlText.indexOf('src="/app.js"'));
-  assert.equal((await fetch(origin + "/seasonal.js")).status, 200);
 });
 
 test("admin navigation is marked for privileged sessions", () => {
