@@ -28,7 +28,7 @@ docker compose up -d --build
 
 3. Depuis le NAS lui-même, ouvrez `http://127.0.0.1:8088`.
 
-Dans le conteneur, Node écoute sur `0.0.0.0), mais Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
+Dans le conteneur, Node écoute sur `0.0.0.0`, mais Compose publie le port sur `127.0.0.1` par défaut. C'est adapté à un reverse proxy installé sur l'hôte. Pour exposer le portail sur une interface réseau, définissez explicitement `ORBIT_BIND_ADDRESS=0.0.0.0` et protégez l'accès avec le pare-feu et votre réseau de confiance.
 
 Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build`) uniquement avec des règles de pare-feu adaptées. Pour un reverse proxy dans un autre conteneur, préférez un réseau Docker commun et `expose: ["8080"]` plutôt qu'un port hôte accessible à tout le LAN.
 
@@ -38,7 +38,7 @@ Pour les autres appareils du LAN, exposez explicitement le port (`ORBIT_BIND_ADD
 npm start
 ```
 
-Puis ouvrez `http://localhost:8080`. Le serveur écoute sur `127.0.0.1) par défaut. Pour un accès LAN explicite et protégé par le pare-feu : `HOST=0.0.0.0 npm start`.
+Puis ouvrez `http://localhost:8080`. Le serveur écoute sur `127.0.0.1` par défaut. Pour un accès LAN explicite et protégé par le pare-feu : `HOST=0.0.0.0 npm start`.
 
 ### Tests
 
@@ -116,7 +116,7 @@ La CI de vérification est appelée comme prérequis obligatoire du workflow de 
 
 ORBIT reste volontairement sans framework ni dépendance npm à l'exécution. Le serveur ne fait aucun polling des applications et le navigateur n'effectue qu'un appel de session au chargement ; l'horloge et le décor sont actualisés localement une fois par minute.
 
-Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32 processus**, avec une priorité CPU relative basse (`cpu_shares: 64)). Le tas V8 ancien est plafonné à 32 Mio. Jellyfin et les autres applications ne sont pas lancés ni limités par ORBIT. Ces valeurs sont des plafonds, pas une mesure de consommation réelle. Consultez [PERFORMANCE.md](PERFORMANCE.md) pour mesurer CPU/RAM sur votre NAS et interpréter les résultats.
+Le déploiement Compose limite ORBIT à **0,25 vCPU**, **64 Mio de RAM** et **32 processus**, avec une priorité CPU relative basse (`cpu_shares: 64`). Le tas V8 ancien est plafonné à 32 Mio. Jellyfin et les autres applications ne sont pas lancés ni limités par ORBIT. Ces valeurs sont des plafonds, pas une mesure de consommation réelle. Consultez [PERFORMANCE.md](PERFORMANCE.md) pour mesurer CPU/RAM sur votre NAS et interpréter les résultats.
 
 ## Personnalisation
 
