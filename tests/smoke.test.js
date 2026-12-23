@@ -204,10 +204,12 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 });
 
-test("all 64 local seasonal scenes exist and are valid SVG documents", () => {
+test("all 128 local seasonal scenes exist and are accessible SVG documents", () => {
   const seasons = ["spring", "summer", "autumn", "winter"];
   const periods = ["sunrise", "day", "sunset", "night"];
-  assert.equal(SCENE_VARIANT_COUNT, 4);
+  assert.equal(SCENE_VARIANT_COUNT, 8);
+  const titles = new Set();
+  const forbidden = /\b(?:animal|animals|bird|birds|deer|fox|owl|rabbit|duck|horse|horses|sheep|bear|heron|reindeer|canard|renard|cerf|hibou|lapin|mouton|ours|cheval)\b/i;
   let count = 0;
   for (const season of seasons) {
     for (const period of periods) {
@@ -215,22 +217,32 @@ test("all 64 local seasonal scenes exist and are valid SVG documents", () => {
         const file = path.join(__dirname, "..", scenePath(season, period, variant));
         const content = fs.readFileSync(file, "utf8");
         assert.match(content, /^<svg\s/);
+        assert.match(content, /role="img" aria-labelledby="scene-title scene-desc"/);
+        assert.match(content, /<title id="scene-title">[^<]+<\/title>/);
+        assert.match(content, /<desc id="scene-desc">[^<]+<\/desc>/);
         assert.match(content, /<\/svg>$/);
-        if (variant > 0) assert.match(content, /<title/);
+        assert.doesNotMatch(content, forbidden);
+        assert.doesNotMatch(content, /<script|<filter|<animate|\shref=/i);
+        const shapes = (content.match(/<(?:path|circle|rect|ellipse|polygon)\b/g) || []).length;
+        assert.ok(shapes < 70, "scene should stay visually restrained");
+        const title = content.match(/<title id="scene-title">([^<]+)<\/title>/)[1];
+        assert.ok(!titles.has(title), "each scene should have a unique title");
+        titles.add(title);
         count += 1;
       }
     }
   }
-  assert.equal(count, 64);
+  assert.equal(count, 128);
+  assert.equal(titles.size, 128);
 });
 
 test("scene catalogue builds safe paths and selects a different random variant", () => {
   assert.equal(scenePath("spring", "day", 0), "assets/seasonal/spring-day.svg");
-  assert.equal(scenePath("winter", "night", 3), "assets/seasonal/winter-night-3.svg");
+  assert.equal(scenePath("winter", "night", 7), "assets/seasonal/winter-night-7.svg");
   assert.throws(() => scenePath("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => scenePath("spring", "day", 4), /variant/);
-  assert.equal(chooseSceneVariant(() => 0.51), 2);
-  assert.equal(chooseSceneVariant(() => 0.51, 2), 3);
+  assert.throws(() => scenePath("spring", "day", 8), /variant/);
+  assert.equal(chooseSceneVariant(() => 0.51), 4);
+  assert.equal(chooseSceneVariant(() => 0.51, 4), 5);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 

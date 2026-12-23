@@ -21,7 +21,7 @@
 - Le catalogue possède un schéma versionné et un validateur sans dépendance ; les identifiants, catégories, rôles, descriptions et URL sont vérifiés en CI.
 - Les cartes utilisent `textContent`, les liens n'acceptent que HTTP(S) et refusent les identifiants et paramètres de jeton connus.
 - CodeQL analyse le JavaScript/TypeScript lors des PR, des changements sur `main` et chaque semaine ; le SARIF est archivé 14 jours. La publication dans l'onglet Security nécessite que Code scanning soit activé dans les paramètres du dépôt.
-- Les 64 illustrations (4 variantes pour chacune des 16 combinaisons saison/période) sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. La variante reste stable pendant le créneau courant, puis est tirée au hasard au changement de saison/période, sans API météo ni tâche serveur.
+- Les 128 illustrations (8 variantes pour chacune des 16 combinaisons saison/période) sont sélectionnées côté navigateur selon le calendrier et l’heure locale ; les bascules saisonnières (20 mars, 21 juin, 23 septembre, 21 décembre) sont documentées, inversées pour l’hémisphère sud et testées aux frontières. La variante reste stable pendant le créneau courant, puis est tirée au hasard au changement de saison/période, sans API météo ni tâche serveur.
 - Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI
@@ -32,3 +32,12 @@
 - Construction Docker et exécution sous 0,25 vCPU, 64 Mio, 32 PIDs, FS lecture seule, non-root, sans capabilities.
 - Test de charge court par 40 requêtes HTTP, réparties sur 4 clients.
 - Validation Docker Compose.
+
+## Revue et qualité des paysages SVG
+
+- Les 64 anciens fichiers ont été remplacés : les variantes mêlaient parfois des noms et descriptions franco-anglais, des motifs répétés sans fonction, des sujets peu lisibles et plusieurs silhouettes animales approximatives.
+- La collection comporte désormais 128 SVG cohérents, tous titrés et décrits en français avec `role="img"` et `aria-labelledby`.
+- Chaque combinaison saison/période propose 8 compositions reconnaissables : vallée alpine, côte découpée, collines cultivées, lac forestier, gorge rocheuse, plateau vallonné, hameau et chemin de vallée.
+- Aucun animal, silhouette animale, texte décoratif, animation, filtre coûteux ou ressource distante n'est utilisé.
+- La hiérarchie visuelle reste volontairement simple : ciel et lumière, plans de relief, puis un seul élément structurant propre au paysage. La neige n'apparaît qu'en hiver ; l'aube, le jour, le coucher et la nuit ont chacun une lumière distincte.
+- Les tests vérifient les 128 chemins, les titres et descriptions accessibles uniques, l'absence de mots-clés animaliers et la sobriété du nombre de formes SVG.
