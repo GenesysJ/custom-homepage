@@ -4,23 +4,28 @@
 
 - Rôle par défaut `user` ; aucun mécanisme navigateur ne permet de s'auto-promouvoir administrateur.
 - Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
-- En-têtes HTTP : CSP, nosniff, DENY, Referrer-Policy, Permissions-Policy et COOP.
+- CSP renforcée : pas d'image distante, frame, worker, média ou objet embarqué ; `nosniff`, DENY, Referrer-Policy sans référent, Permissions-Policy et COOP/CORP.
+- Bind direct Node limité à `127.0.0.1` par défaut ; exposition Docker de l'hôte limitée à loopback par défaut.
 - Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
-- Conteneur non-root, système de fichiers en lecture seule, capacités Linux supprimées et plafonds CPU/RAM/PID.
-- Aucun socket Docker, volume NAS ou secret n'est monté.
+- Conteneur non-root, système de fichiers en lecture seule, toutes les capacités Linux supprimées et limites CPU/RAM/PID.
+- Aucun socket Docker, volume NAS, secret ou service annexe n'est monté.
 
-## Limites assumées
+## Ressources et limites assumées
 
+- ORBIT ne lance pas Jellyfin, ne transcode rien, ne sonde pas les applications et n'héberge aucun exporter/agent de métriques.
+- Les cartes sont uniquement des liens ; aucune charge des services listés n'est exécutée par ORBIT.
+- Les limites Docker fixent un maximum ; `cpu_shares` baisse la priorité relative lorsque les conteneurs se disputent réellement le CPU.
+- `oom_score_adj: 500` rend ORBIT plus sacrifiable que les processus restés à leur valeur par défaut si le noyau doit tuer un processus pour récupérer de la mémoire.
 - Les rôles ne sont pas un contrôle d'accès réseau.
-- Les cartes ne vérifient pas la disponibilité réelle des applications ; aucun statut de service n'est simulé.
-- Le décor change selon des plages horaires fixes, et non selon les heures astronomiques de lever / coucher du soleil.
-- Les dates de saisons sont approximatives.
-- Les métriques CPU, RAM, stockage et activité nécessitent une intégration réelle (Prometheus, Glances ou API NAS) ; elles ne sont donc pas inventées.
+- Les URL de `config.js` sont publiques pour les utilisateurs capables de charger la homepage et ne doivent contenir aucun secret.
+- Le décor change selon des plages horaires fixes ; les dates de saisons sont approximatives.
+- Les métriques CPU/RAM réelles dépendent du NAS ; ne pas les inventer à partir des plafonds.
 
 ## Contrôles en CI
 
-- Vérification syntaxique Node.js.
-- Tests de limites HTTP, de cache ETag et de sobriété des effets graphiques.
-- Plafonds de ressources Compose vérifiés par test.
-- Tests HTTP (homepage, assets, en-têtes, session, méthodes non autorisées et fichiers privés).
-- Construction Docker.
+- Vérification syntaxique Node.js et tests HTTP.
+- Vérification des en-têtes CSP, du bind loopback par défaut et des chemins privés.
+- Tests des limites HTTP, de cache ETag et de sobriété des effets graphiques.
+- Construction Docker et exécution sous 0,25 vCPU, 64 Mio, 32 PIDs, FS lecture seule, non-root, sans capabilities.
+- Test de charge court par 40 requêtes HTTP, réparties sur 4 clients.
+- Validation Docker Compose.

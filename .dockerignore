@@ -5,3 +5,8 @@ npm-debug.log
 .env
 .env.*
 coverage
+
+# The runtime image copies only explicit application files.
+tests
+*.md
+package*.json

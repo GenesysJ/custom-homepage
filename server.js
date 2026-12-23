@@ -23,6 +23,12 @@ const MIME_TYPES = {
   ".png": "image/png"
 };
 
+function getListenHost(env = process.env) {
+  const configured = typeof env.HOST === "string" ? env.HOST.trim() : "";
+  // Safe for a direct Node.js launch; Docker explicitly overrides HOST internally.
+  return configured || "127.0.0.1";
+}
+
 function normalizeName(value, fallback = "Utilisateur") {
   const clean = String(value || "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
@@ -37,17 +43,24 @@ function applySecurityHeaders(response) {
       "default-src 'self'",
       "script-src 'self'",
       "style-src 'self'",
-      "img-src 'self' data:",
+      "img-src 'self'",
       "connect-src 'self'",
+      "font-src 'self'",
+      "media-src 'none'",
       "object-src 'none'",
+      "frame-src 'none'",
+      "child-src 'none'",
+      "worker-src 'none'",
+      "manifest-src 'self'",
       "base-uri 'none'",
       "form-action 'self'",
       "frame-ancestors 'none'"
     ].join("; "),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Referrer-Policy": "no-referrer",
+    "X-DNS-Prefetch-Control": "off",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
     "X-Permitted-Cross-Domain-Policies": "none"
@@ -177,17 +190,18 @@ function createServer(env = process.env) {
 
   // Bound slow clients and keep-alive sockets on a small, LAN-facing service.
   server.headersTimeout = 10_000;
-  server.requestTimeout = 30_000;
+  server.requestTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
-  server.maxHeadersCount = 50;
-  server.maxRequestsPerSocket = 1_000;
+  server.maxHeadersCount = 32;
+  server.maxRequestsPerSocket = 100;
+  server.maxConnections = 64;
 
   return server;
 }
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 8080);
-  const host = process.env.HOST || "0.0.0.0";
+  const host = getListenHost(process.env);
   const server = createServer();
 
   server.listen(port, host, () => {
@@ -199,4 +213,4 @@ if (require.main === module) {
   process.on("SIGINT", stop);
 }
 
-module.exports = { createServer, normalizeName };
+module.exports = { createServer, getListenHost, normalizeName };
