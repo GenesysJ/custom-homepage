@@ -21,7 +21,9 @@ const MIME_TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
-  ".png": "image/png"
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg"
 };
 
 function getListenHost(env = process.env) {
@@ -130,7 +132,7 @@ function createServer(env = process.env) {
       const assetPath = url.pathname.slice("/assets/".length);
       // Only serve simple local asset paths; encoded separators and traversal are rejected.
       if (
-        /^[a-z0-9][a-z0-9/_-]*\.(?:svg|webp|png)$/i.test(assetPath) &&
+        /^[a-z0-9][a-z0-9/_-]*\.(?:svg|webp|png|jpg|jpeg)$/i.test(assetPath) &&
         !assetPath.split("/").includes("..")
       ) {
         relativePath = path.join("assets", assetPath);
