@@ -112,6 +112,12 @@ docker pull ghcr.io/genesysj/custom-homepage:latest
 
 La CI de vérification est appelée comme prérequis obligatoire du workflow de release : aucune image n'est publiée si les vérifications, tests HTTP ou build Docker échouent. La publication inclut SBOM et provenance.
 
+## Ressources et performances
+
+ORBIT reste volontairement sans framework ni dépendance npm à l'exécution. Le serveur ne fait aucun polling des applications et le navigateur n'effectue qu'un appel de session au chargement ; l'horloge et le décor sont actualisés localement une fois par minute.
+
+Le déploiement Compose applique des plafonds de **0,50 vCPU**, **128 Mio de RAM** et **64 processus**. Le tas V8 est plafonné à 64 Mio. Ce sont des limites de sécurité, pas une mesure de la consommation réelle. Consultez [PERFORMANCE.md](PERFORMANCE.md) pour mesurer CPU/RAM sur votre NAS et interpréter les résultats.
+
 ## Personnalisation
 
 Le fichier `config.js` contient les services et préférences. Les paysages SVG sont dans `assets/seasonal/` et peuvent être remplacés en conservant leurs noms.
