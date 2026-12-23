@@ -87,6 +87,7 @@ seasonalBackgrounds: { enabled: true, hemisphere: "north" }
 ```
 
 Utilisez `"south"` pour inverser les saisons. Le mode **AUTO** réactive la sélection date/heure après un aperçu manuel ; les boutons `‹` et `›` permettent de parcourir les 16 scènes. Le choix manuel n'est pas mémorisé : au prochain chargement, ORBIT repart automatiquement sur la saison et la scène correspondant à la date locale.
+
 ## Ajouter un service
 
 Le catalogue est centralisé dans `config.js` : une entrée suffit pour créer automatiquement une carte, sans modifier le HTML ni le CSS. Les règles, exemples et champs attendus sont documentés dans [SERVICES.md](SERVICES.md).
