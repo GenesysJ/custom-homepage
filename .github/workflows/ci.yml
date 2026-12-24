@@ -47,11 +47,11 @@ jobs:
             --read-only \
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
-            --memory 64m \
-            --memory-swap 64m \
-            --cpus 0.25 \
-            --cpu-shares 64 \
-            --pids-limit 32 \
+            --memory 48m \
+            --memory-swap 48m \
+            --cpus 0.10 \
+            --cpu-shares 32 \
+            --pids-limit 16 \
             --oom-score-adj 500 \
             -p 127.0.0.1:18080:10000 \
             orbit-personal-cloud:test
@@ -143,7 +143,7 @@ jobs:
               console.log("Offline network check passed.");
             })().catch(error => { console.error(error); process.exit(1); });
           '
-          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "node"
+          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
           test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "50331648"
           test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "50331648"
           test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "100000000"
