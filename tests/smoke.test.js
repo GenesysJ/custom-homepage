@@ -304,8 +304,8 @@ test("scene catalogue returns local and remote images and applies seasonal tints
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 10);
-  assert.equal(chooseSceneVariant(() => 0.51, 10), 11);
+  assert.equal(chooseSceneVariant(() => 0.51), 14);
+  assert.equal(chooseSceneVariant(() => 0.51, 14), 15);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
