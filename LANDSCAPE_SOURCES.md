@@ -1,4 +1,4 @@
-# Galerie photo ORBIT — version 4K hors ligne
+# Galerie photo ORBIT — 28 paysages haute résolution
 
 Les 20 visuels sont des **photographies originales téléchargées depuis Pexels**, et non des illustrations vectorielles ni des images artificiellement agrandies. Chaque source propose une image originale d'au moins 3 840 × 2 160 pixels. Le workflow vérifie la définition du fichier téléchargé, puis le réduit à **3 840 pixels de large en conservant exactement son ratio d'origine**. Aucun recadrage n'est appliqué ; la hauteur dépend donc du format de la photo et reste toujours supérieure ou égale à 2 160 px.
 
@@ -39,3 +39,20 @@ Pexels publie ces photographies sous sa [licence Pexels](https://www.pexels.com/
 - Le réseau Docker reste configuré sans masquerading sortant ; aucun accès Internet n'est nécessaire pour afficher les photos après le build.
 
 Les fichiers présents dans ce dossier sont les seuls utilisés à l'exécution. Aucun chargement d'image distante ni génération artificielle n'est effectué.
+
+## Huit scènes supplémentaires — Unsplash CDN
+
+Ces huit photographies sont référencées dans `seasonal.js`. Leur source et leur crédit restent associés aux scènes. Le navigateur demande une version optimisée en WebP avec une largeur maximale demandée de 3 840 px ; la résolution effectivement livrée est plafonnée par le fichier source disponible et aucune mise à l'échelle artificielle n'est effectuée par ORBIT.
+
+| Scène | Photographe | Source Unsplash |
+| --- | --- | --- |
+| Lac alpin du Gosausee | Daniel J. Schwarz | [Unsplash](https://unsplash.com/photos/alpine-lake-surrounded-by-forests-and-mountains-hk_EGGNprdU) |
+| Cascade et lac du Kaunertal | Patrick Mueller | [Unsplash](https://unsplash.com/photos/a-waterfall-flowing-into-a-lake-surrounded-by-trees-Igeq8rUfjsY) |
+| Lac alpin au creux de la vallée | Jan Jobczyk | [Unsplash](https://unsplash.com/photos/alpine-lake-in-mountain-valley-SB0pcLnpklU) |
+| Lac du Glacier National Park | Zihao Wang | [Unsplash](https://unsplash.com/photos/a-majestic-mountain-peak-overlooks-a-serene-alpine-lake-Flkv4kpZT6A) |
+| Reflets alpins du Geroldsee | Daniel Seßler | [Unsplash](https://unsplash.com/photos/lake-below-jagged-mountain-peaks-1rNillZrlZk) |
+| Cascade de la forêt de Banff | Ryan Stone | [Unsplash](https://unsplash.com/photos/landscape-photography-of-mountain-and-forest-3-Pf245rtFc) |
+| Lac alpin du Fornogletscher | Christopher Politano | [Unsplash](https://unsplash.com/photos/alpine-lake-reflecting-green-mountains-mseV4ldbf_k) |
+| Reflets des sommets alpins | Michael Halladay | [Unsplash](https://unsplash.com/photos/alpine-lake-reflecting-rocky-mountains-and-evergreen-forests-hlTrJWGT1mU) |
+
+Unsplash publie ces images sous sa [licence Unsplash](https://unsplash.com/license). Les liens d'attribution sont conservés dans le catalogue et affichés en crédit au moment de la scène. Les images sont utilisées comme fonds de page, et non proposées comme une banque de fonds d'écran à télécharger.
