@@ -124,7 +124,8 @@ function safeUrl(raw) {
     const url = new URL(resolved);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
     const sensitive = /^(token|access_?token|refresh_?token|api_?key|x_?api_?key|password|passwd|secret|authorization|auth|client_?secret|signature|sig)$/i;
-    if ([...url.searchParams.keys()].some(key => sensitive.test(key.replace(/[-_]/g, "")))) return "";
+    const parameterNames = [...url.searchParams.keys(), ...new URLSearchParams(url.hash.slice(1)).keys()];
+  if (parameterNames.some(key => sensitive.test(key.replace(/[-_]/g, "")))) return "";
     return url.href;
   } catch {
     return "";
