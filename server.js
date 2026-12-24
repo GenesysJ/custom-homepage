@@ -34,14 +34,14 @@ function getListenHost(env = process.env) {
 function getAssetPath(assetPath, useWebp = process.env.ORBIT_WEBP_ASSETS === "1") {
   if (
     typeof assetPath !== "string" ||
-    !/^[a-z0-9][a-z0-9/_-]*\\.(?:svg|webp|png|jpg|jpeg)$/i.test(assetPath) ||
+    !/^[a-z0-9][a-z0-9/_-]*\.(?:svg|webp|png|jpg|jpeg)$/i.test(assetPath) ||
     assetPath.split("/").includes("..")
   ) {
     return null;
   }
 
   const servedPath = useWebp
-    ? assetPath.replace(/\\.(?:png|jpe?g)$/i, ".webp")
+    ? assetPath.replace(/\.(?:png|jpe?g)$/i, ".webp")
     : assetPath;
   return path.join("assets", servedPath);
 }
