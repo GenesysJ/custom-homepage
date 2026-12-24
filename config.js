@@ -1,10 +1,9 @@
 /*
- * ORBIT service catalogue
- * Add, edit or remove application cards in this file.
- * Never put passwords, API keys, access tokens or signed URLs here.
+ * ORBIT demo catalogue
+ * Cards marked demo are fictional and intentionally have no destination URL.
  */
 window.ORBIT_CONFIG = {
-  serviceCatalogVersion: 1,
+  serviceCatalogVersion: 2,
   // Hostname or IP only: no scheme, port, path or credentials.
   nasHost: "nas.local",
   seasonalBackgrounds: {
