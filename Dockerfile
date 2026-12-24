@@ -2,7 +2,7 @@ FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee8
 ENV NODE_ENV=production PORT=10000 HOST=0.0.0.0 NODE_OPTIONS=--max-old-space-size=32
 WORKDIR /app
 LABEL org.opencontainers.image.title="ORBIT Personal Cloud" \
-      org.opencontainers.image.description="Bilingual dashboard for self-hosted applications" \
+      org.opencontainers.image.description="Premium bilingual dashboard for self-hosted applications" \
       org.opencontainers.image.source="https://github.com/GenesysJ/custom-homepage"
 
 # Keep the runtime image limited to files the server actually needs.
