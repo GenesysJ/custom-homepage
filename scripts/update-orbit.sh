@@ -46,15 +46,17 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 wait_for_http() {
-  elapsed=0
-  while [ "$elapsed" -lt "$HEALTH_TIMEOUT_SECONDS" ]; do
-    if docker exec "$CONTAINER" wget -q -O /dev/null http://127.0.0.1:10000/api/health; then
+  started_at=$(date +%s)
+  while :; do
+    if docker exec "$CONTAINER" wget -T 2 -q -O /dev/null http://127.0.0.1:10000/api/health; then
       return 0
     fi
+    now=$(date +%s)
+    if [ "$((now - started_at))" -ge "$HEALTH_TIMEOUT_SECONDS" ]; then
+      return 1
+    fi
     sleep "$POLL_INTERVAL_SECONDS"
-    elapsed=$((elapsed + POLL_INTERVAL_SECONDS))
   done
-  return 1
 }
 
 restore_previous() {
