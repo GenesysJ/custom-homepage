@@ -14,8 +14,8 @@ ORBIT est une page d'accueil bilingue (français / anglais), conçue pour un NAS
 - 13 services préconfigurés : Jellyfin, Immich, Nextcloud, Home Assistant, Grafana et autres.
 - Recherche, catégories, tri alphabétique et favoris enregistrés dans le navigateur.
 - Thèmes clair et sombre, interface mobile et raccourci clavier `Ctrl/⌘ + K`.
-- Galerie de 32 paysages : 24 images locales optimisées en WebP au build et 8 images Unsplash servies en WebP.
-- Serveur Node.js minimal, sans dépendance réseau côté serveur ; les fonds distants restent facultatifs et disposent d'un décor local de secours.
+- Galerie de 24 paysages locaux, optimisés en WebP au build. Aucun CDN, image distante ou accès Internet.
+- Serveur Node.js minimal, conteneur Docker isolé sur un réseau interne sans sortie Internet.
 
 ORBIT est un catalogue de raccourcis : il n'installe pas les applications et ne vérifie pas leur disponibilité. Chaque service conserve sa propre authentification.
 
