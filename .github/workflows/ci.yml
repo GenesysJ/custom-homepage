@@ -157,7 +157,7 @@ jobs:
           echo "Container Config.User: $(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "root"
           echo "Container CapAdd: $(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)"
-          test "$(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)" = '["NET_ADMIN","SETUID","SETGID"]'
+          test "$(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)" = '["CAP_NET_ADMIN","CAP_SETGID","CAP_SETUID"]'
           echo "Container memory limit: $(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "33554432"
           echo "Container memory+swap limit: $(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)"
