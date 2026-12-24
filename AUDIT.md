@@ -1,38 +1,35 @@
-# ORBIT — audit et limites
+# ORBIT — audit technique
 
-## Comportement de cette variante
+## Architecture
 
-- Le catalogue livré contient uniquement des cartes fictives avec `demo: true`.
-- Les cartes DÉMO n'ont aucun champ `url`, sont non cliquables et affichent explicitement leur statut de démonstration.
-- Aucun client de téléchargement, outil d'automatisation de bibliothèque, intégration média ou service tiers n'est configuré dans le catalogue.
-- ORBIT ne lance pas de conteneur annexe, ne sonde pas de services externes et n'effectue aucun polling réseau.
-- Les préférences et favoris sont conservés dans le navigateur ; aucune base de données n'est requise.
+- Frontend HTML/CSS/JavaScript natif, sans framework ni dépendance npm à l'exécution.
+- Catalogue de 13 applications auto-hébergées configurables dans `config.js`.
+- Recherche, catégories, tri, favoris et préférences gérés côté navigateur.
+- Aucun polling d'état, appel API vers les applications, compte utilisateur ou base de données.
+- Galerie de 28 paysages : 20 fichiers photo locaux et 8 rendus Unsplash chargés à la demande.
 
-## Sécurité intégrée
+## Render
 
-- Rôle par défaut `user` ; aucun mécanisme navigateur ne permet de s'auto-promouvoir administrateur.
-- Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
-- CSP renforcée et ressources de l'interface servies depuis la même origine.
-- Bind direct Node limité à `127.0.0.1` par défaut ; le conteneur Docker écoute sur `0.0.0.0`.
-- Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
-- Conteneur non-root, système de fichiers en lecture seule, capacités Linux supprimées et limites de ressources locales.
-- Aucun socket Docker, volume NAS, secret ou service annexe n'est monté.
-- Le validateur impose un schéma versionné et refuse toute URL sur une carte `demo: true`.
+- Déploiement cible : **Static Site**, pas Web Service Docker.
+- Build command : `npm run build`.
+- Répertoire publié : `dist/`.
+- En-têtes de sécurité configurés dans `render.yaml`.
+- Aucun processus Node, worker, cron, conteneur ou endpoint applicatif n'est requis pour le site publié.
+- Les applications auto-hébergées restent sur le NAS ou le serveur de l'utilisateur. ORBIT ouvre leurs URL dans le navigateur.
 
-## Déploiement Render
+## Sécurité et limites assumées
 
-- Render construit l'image depuis le `Dockerfile` du dépôt.
-- `render.yaml` fixe le port applicatif à `10000`, l'écoute à `0.0.0.0` et le health check à `/api/health`.
-- L'application est sans état côté serveur et ne requiert ni disque persistant, ni base de données, ni secret.
-- Les ressources et limites d'exécution de Render dépendent du plan sélectionné dans la plateforme.
+- Les URL du catalogue sont publiques dans le JavaScript transmis au navigateur.
+- Aucun secret n'est stocké dans le dépôt ; les URL doivent être sans identifiants et sans jetons.
+- ORBIT ne constitue ni un VPN, ni une passerelle, ni un reverse proxy, ni un système SSO.
+- Les rôles, favoris et catégories ne sont pas des contrôles d'accès.
+- Chaque application doit appliquer ses propres règles d'authentification et d'autorisation.
+- Les images Unsplash nécessitent une connexion réseau du navigateur au CDN ; les 20 photos Pexels restent disponibles depuis les fichiers locaux.
+- L'utilisation de Static Sites ne garantit pas la levée d'une suspension Render. Le support de la plateforme reste la seule source pouvant confirmer la raison d'une restriction de compte.
 
-## Contrôles automatisés
+## Contrôles
 
-- Vérification syntaxique Node.js et validation du catalogue.
-- Tests HTTP, en-têtes de sécurité, routes privées et chemins de fichiers.
-- Test de la construction et de l'exécution Docker.
-- Validation du fichier Docker Compose local.
-
-## Illustrations
-
-Les photographies paysagères sont stockées dans `assets/landscapes/` et servies localement. Le navigateur ne télécharge pas d'images depuis un CDN à l'exécution.
+- Syntaxe Node.js vérifiée.
+- Catalogue validé par schéma.
+- Build statique limité aux ressources nécessaires au frontend.
+- Tests automatisés du serveur local, du catalogue, des images et de la configuration de déploiement.
