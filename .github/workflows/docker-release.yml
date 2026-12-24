@@ -5,7 +5,10 @@ on:
     branches:
       - main
     tags:
-      - "**"
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
 
 permissions:
   contents: read
@@ -47,10 +50,10 @@ jobs:
             type=sha,format=long,prefix=sha-
           labels: |
             org.opencontainers.image.title=ORBIT Personal Cloud
-            org.opencontainers.image.description=Premium bilingual dashboard for self-hosted applications
+            org.opencontainers.image.description=Bilingual dashboard for self-hosted applications
           annotations: |
             org.opencontainers.image.title=ORBIT Personal Cloud
-            org.opencontainers.image.description=Premium bilingual dashboard for self-hosted applications
+            org.opencontainers.image.description=Bilingual dashboard for self-hosted applications
         env:
           DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
       - name: Login to GHCR
@@ -72,3 +75,25 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: mode=max
           sbom: true
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release with generated notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; keeping its existing notes."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "ORBIT $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
