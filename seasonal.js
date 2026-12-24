@@ -1,217 +1,43 @@
 "use strict";
 
-/* Curated landscape gallery: bundled Pexels photographs plus direct Unsplash CDN renditions with source credits. */
+/* Gallery: 24 local JPG/PNG files and 8 credited Unsplash CDN scenes. */
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
   const SCENE_LIBRARY = Object.freeze([
-  {
-    "id": "alpine-lake-morning",
-    "title": "Lac alpin et forêt",
-    "file": "alpine-lake-morning.jpg",
-    "author": "Francesco Ungaro",
-    "source": "https://www.pexels.com/photo/breathtaking-mountain-landscape-with-lake-view-29512276/"
-  },
-  {
-    "id": "mirror-lake-forest",
-    "title": "Reflet des montagnes dans le lac",
-    "file": "mirror-lake-forest.jpg",
-    "author": "eberhard grossgasteiger",
-    "source": "https://www.pexels.com/photo/mountainous-landscape-reflecting-in-water-14730091/"
-  },
-  {
-    "id": "rocky-mountain-lake",
-    "title": "Lac au pied des montagnes rocheuses",
-    "file": "rocky-mountain-lake.jpg",
-    "author": "Alex Moliski",
-    "source": "https://www.pexels.com/photo/a-mountain-lake-surrounded-by-trees-and-rocks-27602346/"
-  },
-  {
-    "id": "pine-forest-lake",
-    "title": "Lac dans la forêt de pins",
-    "file": "pine-forest-lake.jpg",
-    "author": "Jaralol",
-    "source": "https://www.pexels.com/photo/a-lake-surrounded-by-trees-and-mountains-28246327/"
-  },
-  {
-    "id": "turquoise-mountain-lake",
-    "title": "Lac turquoise en montagne",
-    "file": "turquoise-mountain-lake.jpg",
-    "author": "Lars Mai",
-    "source": "https://www.pexels.com/photo/forest-and-mountain-near-lake-4122448/"
-  },
-  {
-    "id": "alpine-lake-forest",
-    "title": "Lac alpin entouré de forêt",
-    "file": "alpine-lake-forest.jpg",
-    "author": "Birtakımhisler",
-    "source": "https://www.pexels.com/photo/scenic-mountain-lake-surrounded-by-forest-32675593/"
-  },
-  {
-    "id": "misty-mountain-dusk",
-    "title": "Cimes dans la brume au crépuscule",
-    "file": "misty-mountain-dusk.jpg",
-    "author": "Diogo Miranda",
-    "source": "https://www.pexels.com/photo/scenic-mountain-lake-at-dusk-with-foggy-peaks-30322574/"
-  },
-  {
-    "id": "river-rainforest-aerial",
-    "title": "Rivière dans la forêt tropicale",
-    "file": "river-rainforest-aerial.jpg",
-    "author": "Mikhail Nilov",
-    "source": "https://www.pexels.com/photo/waterfalls-and-a-river-in-a-rain-forest-in-aerial-photography-8332636/"
-  },
-  {
-    "id": "autumn-waterfall",
-    "title": "Cascade au milieu des feuilles d’automne",
-    "file": "autumn-waterfall.jpg",
-    "author": "Petr Ganaj",
-    "source": "https://www.pexels.com/photo/waterfalls-on-rocky-ground-4072442/"
-  },
-  {
-    "id": "winter-frozen-lake",
-    "title": "Lac gelé sous la neige",
-    "file": "winter-frozen-lake.jpg",
-    "author": "Elger Toss",
-    "source": "https://www.pexels.com/photo/winter-landscape-with-snowy-forest-and-frozen-lake-30172317/"
-  },
-  {
-    "id": "autumn-lake",
-    "title": "Lac bordé d’arbres aux couleurs d’automne",
-    "file": "autumn-lake.jpg",
-    "author": "photoGraph",
-    "source": "https://www.pexels.com/photo/landscape-with-lake-and-autumn-forest-6151243/"
-  },
-  {
-    "id": "golden-hills",
-    "title": "Collines boisées dans la lumière dorée",
-    "file": "golden-hills.jpg",
-    "author": "Vash Project",
-    "source": "https://www.pexels.com/photo/green-forest-on-hills-20042137/"
-  },
-  {
-    "id": "sea-cliffs-aerial",
-    "title": "Falaises et mer turquoise vues du ciel",
-    "file": "sea-cliffs-aerial.jpg",
-    "author": "Taylor Marx",
-    "source": "https://www.pexels.com/photo/sea-beach-and-cliff-11448178/"
-  },
-  {
-    "id": "mediterranean-coast",
-    "title": "Crique méditerranéenne aux falaises rouges",
-    "file": "mediterranean-coast.jpg",
-    "author": "SlimMars 13",
-    "source": "https://www.pexels.com/photo/aerial-view-of-a-coastal-cliff-13136778/"
-  },
-  {
-    "id": "meadow-sunset",
-    "title": "Herbes de prairie au soleil couchant",
-    "file": "meadow-sunset.jpg",
-    "author": "James Owen",
-    "source": "https://www.pexels.com/photo/rural-field-at-sunset-4928049/"
-  },
-  {
-    "id": "green-fields-sunset",
-    "title": "Champs vallonnés à la lumière du soir",
-    "file": "green-fields-sunset.jpg",
-    "author": "Igor Meghega",
-    "source": "https://www.pexels.com/photo/a-magical-landscape-with-the-sunset-16547167/"
-  },
-  {
-    "id": "trentino-alpine-lake",
-    "title": "Lac et sommets du Trentin",
-    "file": "trentino-alpine-lake.jpg",
-    "author": "Alessandro Bonfiglio",
-    "source": "https://www.pexels.com/photo/landscape-of-the-mountains-and-a-lake-20462573/"
-  },
-  {
-    "id": "forest-waterfall",
-    "title": "Cascade dans une forêt brumeuse",
-    "file": "forest-waterfall.jpg",
-    "author": "fred 9527",
-    "source": "https://www.pexels.com/photo/a-waterfall-in-a-forest-with-green-water-27631650/"
-  },
-  {
-    "id": "mountain-waterfall",
-    "title": "Cascade au creux des montagnes",
-    "file": "mountain-waterfall.jpg",
-    "author": "Lorenza Magnaghi",
-    "source": "https://www.pexels.com/photo/majestic-mountain-landscape-with-waterfall-31653607/"
-  },
-  {
-    "id": "sunlit-meadow",
-    "title": "Prairie brumeuse au soleil couchant",
-    "file": "sunlit-meadow.jpg",
-    "author": "Cristina Tarantino",
-    "source": "https://www.pexels.com/photo/view-of-a-countryside-field-with-trees-and-hills-in-the-background-at-sunset-16677272/"
-  }
-
-  ,
-  {
-    "id": "gosauseen-alpine-lake",
-    "title": "Lac alpin du Gosausee",
-    "author": "Daniel J. Schwarz",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/alpine-lake-surrounded-by-forests-and-mountains-hk_EGGNprdU",
-    "image": "https://images.unsplash.com/photo-1783586885146-2389f652147d?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "kaunertal-waterfall-lake",
-    "title": "Cascade et lac du Kaunertal",
-    "author": "Patrick Mueller",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/a-waterfall-flowing-into-a-lake-surrounded-by-trees-Igeq8rUfjsY",
-    "image": "https://images.unsplash.com/photo-1623393571710-45492f7f91a6?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "alpine-valley-lake",
-    "title": "Lac alpin au creux de la vallée",
-    "author": "Jan Jobczyk",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/alpine-lake-in-mountain-valley-SB0pcLnpklU",
-    "image": "https://images.unsplash.com/photo-1791225454227-b547450dd35c?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "glacier-national-park",
-    "title": "Lac du Glacier National Park",
-    "author": "Zihao Wang",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/a-majestic-mountain-peak-overlooks-a-serene-alpine-lake-Flkv4kpZT6A",
-    "image": "https://images.unsplash.com/photo-1767899652668-59e08fca3b94?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "geroldsee-reflection",
-    "title": "Reflets alpins du Geroldsee",
-    "author": "Daniel Seßler",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/lake-below-jagged-mountain-peaks-1rNillZrlZk",
-    "image": "https://images.unsplash.com/photo-1792443074929-4471c41c7a86?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "banff-forest-waterfall",
-    "title": "Cascade de la forêt de Banff",
-    "author": "Ryan Stone",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/landscape-photography-of-mountain-and-forest-3-Pf245rtFc",
-    "image": "https://images.unsplash.com/photo-1532530547404-5821d26a92a4?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "fornogletscher-alpine-lake",
-    "title": "Lac alpin du Fornogletscher",
-    "author": "Christopher Politano",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/alpine-lake-reflecting-green-mountains-mseV4ldbf_k",
-    "image": "https://images.unsplash.com/photo-1789414297236-295409dfeb37?auto=format&fit=max&w=3840&q=86&fm=webp"
-  },
-  {
-    "id": "rocky-alpine-reflection",
-    "title": "Reflets des sommets alpins",
-    "author": "Michael Halladay",
-    "provider": "Unsplash",
-    "source": "https://unsplash.com/photos/alpine-lake-reflecting-rocky-mountains-and-evergreen-forests-hlTrJWGT1mU",
-    "image": "https://images.unsplash.com/photo-1784345480763-8953e69bcf1b?auto=format&fit=max&w=3840&q=86&fm=webp"
-  }
-].map(item => Object.freeze(item)));
+    { id:"colorful-mountains-landscape", title:"Montagnes colorées", file:"Colorful-Mountains-Landscape-Minimalist.jpg", provider:"Local" },
+    { id:"blue-purple-minimalist", title:"Horizon minimaliste bleu et violet", file:"Blue-purple-minimalist.png", provider:"Local" },
+    { id:"ending-fire", title:"Lueur au bout du chemin", file:"Death-Stranding-Ending-Fire.png", provider:"Local" },
+    { id:"green-nature", title:"Nature verdoyante", file:"Death-Stranding-Nature.jpg", provider:"Local" },
+    { id:"green-firewatch", title:"Forêt et lumière verte", file:"Green-Fire-Watch.png", provider:"Local" },
+    { id:"night-landscape", title:"Paysage nocturne", file:"Night-Landscape.jpg", provider:"Local" },
+    { id:"purple-firewatch", title:"Forêt violette au crépuscule", file:"Purple-Fire-Watch.jpg", provider:"Local" },
+    { id:"purple-winter-night", title:"Nuit d’hiver minimaliste", file:"Purple-Minimal-Winter-Night.jpg", provider:"Local" },
+    { id:"red-firewatch", title:"Forêt rouge au crépuscule", file:"Red-Fire-Watch.jpg", provider:"Local" },
+    { id:"rose-desert", title:"Désert rose", file:"Rose-Desert.jpg", provider:"Local" },
+    { id:"rose-firewatch-nature", title:"Nature rose au crépuscule", file:"Rose-Firewatch-Nature.jpg", provider:"Local" },
+    { id:"twilight-hues", title:"Nuances du crépuscule", file:"Twilight-Hues.jpg", provider:"Local" },
+    { id:"winter-landscape", title:"Paysage minimaliste d’hiver", file:"Winter-Landscape-Minimalist.jpg", provider:"Local" },
+    { id:"blue-abstract-shapes", title:"Formes abstraites bleues", file:"blue-abstract-shapes.jpg", provider:"Local" },
+    { id:"desert-gradient", title:"Désert aux dégradés colorés", file:"desert-landscape-gradient-background-moon-sun-5k-3840x2160-8383.png", provider:"Local" },
+    { id:"full-moon-road", title:"Route sous la pleine lune", file:"full-moon-night-time-roadway-calm-landscape-flat-digital-3840x2160-6722.png", provider:"Local" },
+    { id:"glacier-waterfall-night", title:"Glacier et cascade sous la lune", file:"glacier-mountains-waterfall-watch-tower-moon-night-time-3840x2160-6404.png", provider:"Local" },
+    { id:"landscape-macbook", title:"Panorama de montagnes", file:"landscape-macbook-3840x2160-10760.jpg", provider:"Local" },
+    { id:"landscape-rocks", title:"Montagnes et formations rocheuses", file:"landscape-rocks-3840x2160-11016.jpg", provider:"Local" },
+    { id:"mountain-landscape", title:"Panorama montagneux", file:"mountain-landscape-3840x2160-26973.png", provider:"Local" },
+    { id:"red-mountains", title:"Montagnes rouges", file:"red-montains.jpg", provider:"Local" },
+    { id:"ship-mountains", title:"Voilier face aux montagnes", file:"ship-mountains-3840x2160-9460.jpg", provider:"Local" },
+    { id:"vibrant-landscape", title:"Paysage aux couleurs vives", file:"vibrant-landscape-3840x2160-17436.jpg", provider:"Local" },
+    { id:"yellow-minimalist-mountains", title:"Montagnes minimalistes au clair de lune", file:"yellow-minimalist-mountains-night.jpg", provider:"Local" },
+    {"id":"gosauseen-alpine-lake","title":"Lac alpin du Gosausee","author":"Daniel J. Schwarz","provider":"Unsplash","source":"https://unsplash.com/photos/alpine-lake-surrounded-by-forests-and-mountains-hk_EGGNprdU","image":"https://images.unsplash.com/photo-1783586885146-2389f652147d?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"kaunertal-waterfall-lake","title":"Cascade et lac du Kaunertal","author":"Patrick Mueller","provider":"Unsplash","source":"https://unsplash.com/photos/a-waterfall-flowing-into-a-lake-surrounded-by-trees-Igeq8rUfjsY","image":"https://images.unsplash.com/photo-1623393571710-45492f7f91a6?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"alpine-valley-lake","title":"Lac alpin au creux de la vallée","author":"Jan Jobczyk","provider":"Unsplash","source":"https://unsplash.com/photos/alpine-lake-in-mountain-valley-SB0pcLnpklU","image":"https://images.unsplash.com/photo-1791225454227-b547450dd35c?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"glacier-national-park","title":"Lac du Glacier National Park","author":"Zihao Wang","provider":"Unsplash","source":"https://unsplash.com/photos/a-majestic-mountain-peak-overlooks-a-serene-alpine-lake-Flkv4kpZT6A","image":"https://images.unsplash.com/photo-1767899652668-59e08fca3b94?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"geroldsee-reflection","title":"Reflets alpins du Geroldsee","author":"Daniel Seßler","provider":"Unsplash","source":"https://unsplash.com/photos/lake-below-jagged-mountain-peaks-1rNillZrlZk","image":"https://images.unsplash.com/photo-1792443074929-4471c41c7a86?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"banff-forest-waterfall","title":"Cascade de la forêt de Banff","author":"Ryan Stone","provider":"Unsplash","source":"https://unsplash.com/photos/landscape-photography-of-mountain-and-forest-3-Pf245rtFc","image":"https://images.unsplash.com/photo-1532530547404-5821d26a92a4?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"fornogletscher-alpine-lake","title":"Lac alpin du Fornogletscher","author":"Christopher Politano","provider":"Unsplash","source":"https://unsplash.com/photos/alpine-lake-reflecting-green-mountains-mseV4ldbf_k","image":"https://images.unsplash.com/photo-1789414297236-295409dfeb37?auto=format&fit=max&w=3840&q=86&fm=webp"},
+    {"id":"rocky-alpine-reflection","title":"Reflets des sommets alpins","author":"Michael Halladay","provider":"Unsplash","source":"https://unsplash.com/photos/alpine-lake-reflecting-rocky-mountains-and-evergreen-forests-hlTrJWGT1mU","image":"https://images.unsplash.com/photo-1784345480763-8953e69bcf1b?auto=format&fit=max&w=3840&q=86&fm=webp"}
+  ].map(item => Object.freeze(item)));
   const SCENE_VARIANT_COUNT = SCENE_LIBRARY.length;
   const SCENE_TINTS = Object.freeze({
     spring: Object.freeze({ sunrise:"rgba(246,180,136,.20)", day:"rgba(141,220,186,.07)", sunset:"rgba(236,133,126,.20)", night:"rgba(37,56,112,.40)" }),
