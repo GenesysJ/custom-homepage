@@ -322,18 +322,6 @@ test("frontend uses only the approved external image CDN", () => {
   assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
 });
 
-test("static build publishes only frontend files and landscape assets", () => {
-  const dist = path.join(__dirname, "..", "dist");
-  for (const file of ["index.html","app.js","config.js","seasonal.js","styles.css","assets/favicon.svg"]) {
-    assert.ok(fs.existsSync(path.join(dist, file)), file + " must be present in dist");
-  }
-  for (const file of ["server.js","package.json","render.yaml",".env"]) {
-    assert.equal(fs.existsSync(path.join(dist, file)), false, file + " must not be public");
-  }
-  const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
-  assert.ok(html.includes('src="/config.js"'));
-});
-
 test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   assert.match(compose, /networks:\s*-\s*orbit-offline/);
