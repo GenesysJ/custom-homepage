@@ -45,7 +45,7 @@ const copy = {
     mediaCrumb:"Média & musique", photosCrumb:"Photos", productivityCrumb:"Productivité",
     homeCrumb:"Maison connectée", securityCrumb:"Sécurité", infrastructureCrumb:"Infrastructure",
     noUrl:"URL à vérifier", directLink:"Lien direct", photoCredit:"Photo",
-    automatic:"AUTO", manual:"MANUEL", sceneNext:"Scène suivante",
+    automatic:"AUTO", manual:"MANUEL", sceneAutoEnabled:"Changement automatique activé", sceneNext:"Scène suivante",
     scenePrevious:"Scène précédente", sceneAutomatic:"Revenir au décor automatique"
   },
   en: {
@@ -76,7 +76,7 @@ const copy = {
     mediaCrumb:"Media & music", photosCrumb:"Photos", productivityCrumb:"Productivity",
     homeCrumb:"Smart home", securityCrumb:"Security", infrastructureCrumb:"Infrastructure",
     noUrl:"Check URL", directLink:"Direct link", photoCredit:"Photo",
-    automatic:"AUTO", manual:"MANUAL", sceneNext:"Next scene",
+    automatic:"AUTO", manual:"MANUAL", sceneAutoEnabled:"Automatic scene cycling is on", sceneNext:"Next scene",
     scenePrevious:"Previous scene", sceneAutomatic:"Return to automatic scenes"
   }
 };
@@ -323,6 +323,8 @@ function applyScene(season, period, variant) {
     hero.onerror = () => {
       if (source.image && !hero.dataset.fallbackUsed) {
         hero.dataset.fallbackUsed = "true";
+        hero.removeAttribute("srcset");
+        hero.removeAttribute("sizes");
         hero.src = "/assets/landscapes/alpine-lake-morning.jpg";
         return;
       }
@@ -332,6 +334,15 @@ function applyScene(season, period, variant) {
       delete hero.dataset.fallbackUsed;
       panel.classList.remove("scene-image-failed");
     };
+    if (source.image) {
+      const medium = source.image.replace("w=3840", "w=1920");
+      const small = source.image.replace("w=3840", "w=1280");
+      hero.srcset = small + " 1280w, " + medium + " 1920w, " + source.image + " 3840w";
+      hero.sizes = "100vw";
+    } else {
+      hero.removeAttribute("srcset");
+      hero.removeAttribute("sizes");
+    }
     hero.src = seasonal.sceneUrl(season, period, variant);
     hero.dataset.scene = sceneKey;
     hero.classList.remove("scene-arrive");
@@ -341,7 +352,11 @@ function applyScene(season, period, variant) {
 
   const source = seasonal.sceneSource(variant);
   const provider = source.provider || "Pexels";
+  const credit = $("#sceneCredit");
   setText("#sceneCredit", t("photoCredit") + " : " + source.title + " — " + source.author + " · " + provider);
+  credit.href = source.source;
+  credit.title = source.title + " — " + source.author;
+  credit.setAttribute("aria-label", t("photoCredit") + " : " + source.title + " — " + source.author);
   setText("#sceneIcon", sceneEmoji[period]);
   setText("#scenePeriod", sceneLabels[lang][period]);
   setText("#sceneSeason", sceneLabels[lang][season]);
@@ -350,7 +365,7 @@ function applyScene(season, period, variant) {
   }).format(new Date()));
   setText("#sceneAuto", autoScene ? t("automatic") : t("manual"));
   $("#sceneAuto").setAttribute("aria-pressed", String(autoScene));
-  $("#sceneAuto").title = autoScene ? t("sceneAutomatic") : t("sceneAutomatic");
+  $("#sceneAuto").title = autoScene ? t("sceneAutoEnabled") : t("sceneAutomatic");
   $("#scenePrev").title = t("scenePrevious");
   $("#sceneNext").title = t("sceneNext");
 }
