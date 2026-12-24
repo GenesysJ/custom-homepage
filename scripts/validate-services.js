@@ -147,9 +147,13 @@ function validateCatalog(config) {
       if (parsed.username || parsed.password) {
         add(prefix + ".url must not contain embedded credentials.");
       }
-      for (const key of parsed.searchParams.keys()) {
+      const parameterNames = [
+        ...parsed.searchParams.keys(),
+        ...new URLSearchParams(parsed.hash.slice(1)).keys()
+      ];
+      for (const key of parameterNames) {
         if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))) {
-          add(prefix + ".url must not contain credentials or tokens in query parameters.");
+          add(prefix + ".url must not contain credentials or tokens in query parameters or fragments.");
           break;
         }
       }
