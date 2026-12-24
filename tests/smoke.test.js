@@ -198,10 +198,12 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(duplicate).some(error => error.includes("duplicated")));
 
   const credentials = clone();
+  credentials.services[0].demo = false;
   credentials.services[0].url = "https://user:password@example.com";
   assert.ok(validateCatalog(credentials).some(error => error.includes("embedded credentials")));
 
   const tokenUrl = clone();
+  tokenUrl.services[0].demo = false;
   tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
   assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
 
@@ -210,10 +212,11 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
 
   const invalidId = clone();
-  invalidId.services[0].id = "Jelly fin";
+  invalidId.services[0].id = "Invalid Slug!";
   assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
 
   const apiKeyAlias = clone();
+  apiKeyAlias.services[0].demo = false;
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 
