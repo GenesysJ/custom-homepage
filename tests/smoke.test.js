@@ -200,12 +200,10 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
   assert.ok(validateCatalog(duplicate).some(error => error.includes("duplicated")));
 
   const credentials = clone();
-  credentials.services[0].demo = false;
   credentials.services[0].url = "https://user:password@example.com";
   assert.ok(validateCatalog(credentials).some(error => error.includes("embedded credentials")));
 
   const tokenUrl = clone();
-  tokenUrl.services[0].demo = false;
   tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
   assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
 
@@ -214,9 +212,16 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
   assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
 
   const apiKeyAlias = clone();
-  apiKeyAlias.services[0].demo = false;
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
+
+  const missingUrl = clone();
+  delete missingUrl.services[0].url;
+  assert.ok(validateCatalog(missingUrl).some(error => error.includes("absolute HTTP(S) URL")));
+
+  const invalidProtocol = clone();
+  invalidProtocol.services[0].url = "file:///etc/passwd";
+  assert.ok(validateCatalog(invalidProtocol).some(error => error.includes("HTTP or HTTPS")));
 
 
 });
@@ -284,7 +289,7 @@ test("landscape library contains 20 full-resolution 4K local photographs", () =>
   assert.ok(total < 200 * 1024 * 1024, "total vendored photo library must remain below 200 MiB");
 });
 
-test("scene catalogue returns only local image paths and applies seasonal tints", () => {
+test("scene catalogue returns local and remote images and applies seasonal tints", () => {
   assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/alpine-lake-morning.jpg");
   assert.equal(sceneUrl("winter", "night", 19), "/assets/landscapes/sunlit-meadow.jpg");
   assert.equal(sceneSource(0).id, "alpine-lake-morning");
