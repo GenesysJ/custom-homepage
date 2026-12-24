@@ -44,6 +44,8 @@ Pour autoriser l'accès depuis ton réseau local, configure d'abord ton pare-feu
 ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build
 ```
 
+Pour que ce choix soit conservé lors des mises à jour planifiées, place `ORBIT_BIND_ADDRESS=0.0.0.0` dans un fichier local `.env` à côté de `docker-compose.yml`. Une variable passée ponctuellement à une commande n'est pas transmise à cron.
+
 N'expose pas directement ce port sur Internet. Pour un accès distant, utilise un VPN ou un reverse proxy HTTPS correctement authentifié.
 
 ## Utiliser l'image publiée sur GHCR
