@@ -71,7 +71,8 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("mem_limit: 32m"));
   assert.ok(compose.includes("memswap_limit: 32m"));
   assert.ok(compose.includes("pids_limit: 8"));
-  assert.ok(compose.includes("internal: true"));
+  assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
+  assert.ok(compose.includes("dns: [192.0.2.1]"));
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
@@ -299,7 +300,7 @@ test("homepage frontend has no external image, font or network-fetch dependency"
 test("Docker Compose isolates the homepage on an internal network", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   assert.ok(compose.includes("orbit-offline:"));
-  assert.ok(compose.includes("internal: true"));
+
 });
 
 
