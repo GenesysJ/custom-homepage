@@ -16,7 +16,7 @@ ORBIT est un **tableau de bord de raccourcis**. Il n'est ni une passerelle, ni u
 ## Docker
 
 Le conteneur est configuré pour :
-- fonctionner en utilisateur non-root ;
+- lancer Nginx sous UID/GID non privilégié 10001 après un entrypoint de démarrage restreint ;
 - utiliser un système de fichiers en lecture seule ;
 - ne conserver aucune capacité dans le processus Nginx ; un entrypoint temporaire utilise uniquement `NET_ADMIN`, `SETUID` et `SETGID` pour supprimer toutes les routes par défaut IPv4/IPv6, puis abandonne ces capacités en passant à UID 10001 ;
 - limiter CPU, mémoire et nombre de processus ;
