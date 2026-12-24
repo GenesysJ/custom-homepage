@@ -1,171 +1,170 @@
 /*
- * ORBIT demo catalogue
- * Cards marked demo are fictional and intentionally have no destination URL.
+ * ORBIT — catalogue des applications auto-hébergées.
+ * Remplace nasHost et les ports par ceux réellement utilisés chez toi.
+ * Ne place jamais de mot de passe, jeton ou clé API dans ce fichier.
  */
 window.ORBIT_CONFIG = {
-  serviceCatalogVersion: 2,
-  // Hostname or IP only: no scheme, port, path or credentials.
+  serviceCatalogVersion: 3,
   nasHost: "nas.local",
   seasonalBackgrounds: {
     enabled: true,
     hemisphere: "north"
   },
   services: [
-    // Toutes les cartes sont fictives : aucune URL ni intégration externe.
     {
-      id: "pixel-harbor",
-      name: "Pixel Harbor",
+      id: "jellyfin",
+      name: "Jellyfin",
       category: "media",
-      icon: "✿",
-      accent: "#4fc9bd",
-      demo: true,
-      roles: ["user", "admin"],
-      description: {
-        fr: "Galerie photo de démonstration — non connectée",
-        en: "Photo gallery demo — not connected"
-      }
-    },
-    {
-      id: "echo-albums",
-      name: "Echo Albums",
-      category: "media",
-      icon: "▧",
+      icon: "▶",
       accent: "#8b7bff",
-      demo: true,
-      roles: ["user", "admin"],
+      url: "http://{NAS_HOST}:8096",
       description: {
-        fr: "Albums et souvenirs fictifs",
-        en: "Fictional albums and memories"
+        fr: "Films, séries et télévision personnelle",
+        en: "Personal movies, series and television"
       }
     },
     {
-      id: "nimbus-desk",
-      name: "Nimbus Desk",
+      id: "navidrome",
+      name: "Navidrome",
+      category: "media",
+      icon: "♫",
+      accent: "#65c7d7",
+      url: "http://{NAS_HOST}:4533",
+      description: {
+        fr: "Bibliothèque musicale et streaming audio",
+        en: "Music library and audio streaming"
+      }
+    },
+    {
+      id: "immich",
+      name: "Immich",
+      category: "photos",
+      icon: "✿",
+      accent: "#d68be8",
+      url: "http://{NAS_HOST}:2283",
+      description: {
+        fr: "Photos, vidéos et sauvegarde mobile",
+        en: "Photos, videos and mobile backup"
+      }
+    },
+    {
+      id: "nextcloud",
+      name: "Nextcloud",
       category: "productivity",
       icon: "☁",
-      accent: "#5b9df5",
-      demo: true,
-      roles: ["user", "admin"],
+      accent: "#579cf0",
+      url: "http://{NAS_HOST}:8080",
       description: {
-        fr: "Espace de travail de démonstration",
-        en: "Demo workspace"
+        fr: "Fichiers, partage, calendrier et contacts",
+        en: "Files, sharing, calendar and contacts"
       }
     },
     {
-      id: "atlas-notes",
-      name: "Atlas Notes",
-      category: "productivity",
-      icon: "✎",
-      accent: "#e5b65d",
-      demo: true,
-      roles: ["user", "admin"],
-      description: {
-        fr: "Notes fictives et idées à organiser",
-        en: "Fictional notes and ideas to organize"
-      }
-    },
-    {
-      id: "papertrail-docs",
-      name: "Papertrail Docs",
+      id: "paperless-ngx",
+      name: "Paperless-ngx",
       category: "productivity",
       icon: "▤",
-      accent: "#65b9f4",
-      demo: true,
-      roles: ["user", "admin"],
+      accent: "#d5a65f",
+      url: "http://{NAS_HOST}:8000",
       description: {
-        fr: "Aperçu d'un espace documentaire",
-        en: "Document workspace preview"
+        fr: "Archivage et recherche de documents",
+        en: "Document archiving and search"
       }
     },
     {
-      id: "daylight-calendar",
-      name: "Daylight Calendar",
+      id: "vikunja",
+      name: "Vikunja",
       category: "productivity",
-      icon: "▦",
-      accent: "#f39b75",
-      demo: true,
-      roles: ["user", "admin"],
+      icon: "✓",
+      accent: "#7bc69d",
+      url: "http://{NAS_HOST}:3456",
       description: {
-        fr: "Calendrier fictif sans événements réels",
-        en: "Fictional calendar with no real events"
+        fr: "Tâches, projets et organisation personnelle",
+        en: "Tasks, projects and personal organization"
       }
     },
     {
-      id: "flowpilot",
-      name: "FlowPilot",
-      category: "automation",
-      icon: "⌁",
-      accent: "#c084fc",
-      demo: true,
-      roles: ["admin"],
+      id: "mealie",
+      name: "Mealie",
+      category: "productivity",
+      icon: "⌂",
+      accent: "#efa276",
+      url: "http://{NAS_HOST}:9000",
       description: {
-        fr: "Maquette de flux automatisés",
-        en: "Automated workflow mockup"
+        fr: "Recettes, menus et listes de courses",
+        en: "Recipes, meal plans and shopping lists"
       }
     },
     {
-      id: "task-garden",
-      name: "Task Garden",
-      category: "automation",
-      icon: "✧",
-      accent: "#75c69d",
-      demo: true,
-      roles: ["admin"],
+      id: "home-assistant",
+      name: "Home Assistant",
+      category: "home",
+      icon: "⌂",
+      accent: "#62b9ee",
+      url: "http://{NAS_HOST}:8123",
       description: {
-        fr: "Exemple fictif de tâches planifiées",
-        en: "Fictional scheduled tasks example"
+        fr: "Domotique et automatisation de la maison",
+        en: "Smart home control and automation"
       }
     },
     {
-      id: "privacy-center",
-      name: "Privacy Center",
+      id: "vaultwarden",
+      name: "Vaultwarden",
       category: "security",
       icon: "◇",
-      accent: "#6ca8ff",
-      demo: true,
-      roles: ["user", "admin"],
+      accent: "#72c5a7",
+      url: "http://{NAS_HOST}:8081",
       description: {
-        fr: "Aperçu des réglages de confidentialité",
-        en: "Privacy settings preview"
+        fr: "Coffre-fort de mots de passe personnel",
+        en: "Personal password vault"
       }
     },
     {
-      id: "sentinel-watch",
-      name: "Sentinel Watch",
-      category: "security",
-      icon: "◉",
-      accent: "#7bd3be",
-      demo: true,
-      roles: ["admin"],
+      id: "portainer",
+      name: "Portainer",
+      category: "infrastructure",
+      icon: "▦",
+      accent: "#65a9f4",
+      url: "https://{NAS_HOST}:9443",
       description: {
-        fr: "Écran fictif de suivi de sécurité",
-        en: "Fictional security overview"
+        fr: "Gestion des conteneurs et stacks Docker",
+        en: "Docker containers and stacks management"
       }
     },
     {
-      id: "pulse-metrics",
-      name: "Pulse Metrics",
+      id: "grafana",
+      name: "Grafana",
       category: "infrastructure",
       icon: "◔",
-      accent: "#e9a15b",
-      demo: true,
-      roles: ["admin"],
+      accent: "#e7a364",
+      url: "http://{NAS_HOST}:3000",
       description: {
-        fr: "Tableau de métriques simulées",
-        en: "Simulated metrics dashboard"
+        fr: "Tableaux de bord et visualisation des métriques",
+        en: "Dashboards and metrics visualization"
       }
     },
     {
-      id: "cloud-console",
-      name: "Cloud Console",
+      id: "uptime-kuma",
+      name: "Uptime Kuma",
       category: "infrastructure",
-      icon: "⌘",
-      accent: "#c5a4ff",
-      demo: true,
-      roles: ["admin"],
+      icon: "◉",
+      accent: "#6ac9ad",
+      url: "http://{NAS_HOST}:3001",
       description: {
-        fr: "Console d'infrastructure fictive",
-        en: "Fictional infrastructure console"
+        fr: "Supervision de disponibilité des services",
+        en: "Service uptime monitoring"
+      }
+    },
+    {
+      id: "syncthing",
+      name: "Syncthing",
+      category: "infrastructure",
+      icon: "⇄",
+      accent: "#72c8d7",
+      url: "http://{NAS_HOST}:8384",
+      description: {
+        fr: "Synchronisation continue de fichiers",
+        en: "Continuous file synchronization"
       }
     }
   ]
