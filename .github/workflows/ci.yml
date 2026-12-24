@@ -123,8 +123,12 @@ jobs:
             test "$(id -u)" = "10001"
           '
 
-          seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
+          echo "Checking a small burst of localhost page requests..."
+          seq 1 40 | xargs -P 4 -I {} curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/
+          echo "The localhost request burst completed."
+          echo "Checking the health endpoint from inside the container..."
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
+          echo "The in-container health check completed."
           echo "Container DNS: $(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
