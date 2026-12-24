@@ -341,7 +341,6 @@ function applyScene(season, period, variant) {
   credit.removeAttribute("href");
   credit.removeAttribute("target");
   credit.removeAttribute("rel");
-  credit.setAttribute("aria-disabled", "true");
   setText("#sceneIcon", sceneEmoji[period]);
   setText("#scenePeriod", sceneLabels[lang][period]);
   setText("#sceneSeason", sceneLabels[lang][season]);
