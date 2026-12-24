@@ -13,11 +13,13 @@ services:
       PORT: "10000"
       HOST: "0.0.0.0"
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
-    cpu_shares: 32
-    cpus: 0.10
-    mem_limit: 48m
-    memswap_limit: 48m
-    pids_limit: 16
+    cpu_shares: 16
+    cpus: 0.05
+    mem_limit: 32m
+    memswap_limit: 32m
+    pids_limit: 8
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1m,mode=1777
     # Prefer sacrificing this non-essential homepage if the host hits OOM.
     oom_score_adj: 500
     read_only: true
