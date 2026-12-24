@@ -66,16 +66,16 @@ test("front-end avoids blur and backdrop-filter surfaces", () => {
 test("Docker deployment defines conservative resource ceilings", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
-  assert.ok(compose.includes("cpus: 0.10"));
-  assert.ok(compose.includes("cpu_shares: 32"));
-  assert.ok(compose.includes("mem_limit: 48m"));
-  assert.ok(compose.includes("memswap_limit: 48m"));
-  assert.ok(compose.includes("pids_limit: 16"));
+  assert.ok(compose.includes("cpus: 0.05"));
+  assert.ok(compose.includes("cpu_shares: 16"));
+  assert.ok(compose.includes("mem_limit: 32m"));
+  assert.ok(compose.includes("memswap_limit: 32m"));
+  assert.ok(compose.includes("pids_limit: 8"));
   assert.ok(compose.includes("internal: true"));
   assert.ok(compose.includes("oom_score_adj: 500"));
-  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=24"));
+  assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
-  assert.ok(dockerfile.includes("COPY --from=node-runtime /usr/local/bin/node"));
+  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-g\",\"daemon off;\"]"));
   assert.ok(dockerfile.includes("--interval=10m"));
   assert.ok(!compose.includes("tmpfs:"));
   assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
