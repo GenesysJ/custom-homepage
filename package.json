@@ -5,9 +5,8 @@
   "description": "A premium bilingual dashboard for self-hosted applications.",
   "scripts": {
     "start": "node server.js",
-    "build": "node scripts/build-static.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check seasonal.js && node --check app.js && node --check config.js && node --check scripts/build-static.js && npm run validate:services && npm run build",
+    "check": "node --check server.js && node --check seasonal.js && node --check app.js && node --check config.js && npm run validate:services",
     "validate:services": "node scripts/validate-services.js"
   },
   "engines": {
