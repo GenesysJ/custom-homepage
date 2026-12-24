@@ -6,7 +6,7 @@ ORBIT est un portail statique servi par Nginx. Aucun runtime Node, aucune base d
 
 - Les 24 paysages sont locaux ; aucun CDN, Unsplash, Google Fonts ou autre hôte externe n'est utilisé.
 - La CSP limite images et connexions à `'self'`.
-- Le conteneur est attaché à un réseau Docker `internal: true`, sans route de sortie.
+- Le bridge Docker désactive le NAT sortant (`enable_ip_masquerade=false`) et un DNS sinkhole `192.0.2.1` (adresse réservée non routable) empêche la résolution externe. Le port publié reste disponible en entrée depuis l'hôte.
 - Le port publié reste accessible depuis l'hôte (et depuis le LAN uniquement si tu changes explicitement l'adresse de bind). L'isolation concerne les connexions sortantes du conteneur.
 - La CI vérifie l'absence de requêtes externes dans les sources, l'isolation du réseau, plusieurs connexions TCP vers Internet et une requête DNS UDP externe.
 
