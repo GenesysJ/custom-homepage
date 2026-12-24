@@ -1,5 +1,5 @@
 services:
-  orbit-nas-portal:
+  orbit-personal-cloud:
     build: .
     image: ghcr.io/genesysj/custom-homepage:latest
     container_name: orbit-nas-portal
@@ -14,7 +14,7 @@ services:
       HOST: "0.0.0.0"
       PORTAL_DEFAULT_USER: "Utilisateur"
       TRUST_PROXY_HEADERS: "false"
-    # ORBIT is a lightweight demo portal with conservative resource limits.
+    # ORBIT is a lightweight personal dashboard with conservative local resource limits.
     cpu_shares: 64
     cpus: 0.25
     mem_limit: 64m
