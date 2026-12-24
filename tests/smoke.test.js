@@ -35,7 +35,7 @@ test("HTTP server bounds slow clients and persistent connections", () => {
   assert.equal(server.keepAliveTimeout, 5_000);
   assert.equal(server.maxHeadersCount, 32);
   assert.equal(server.maxRequestsPerSocket, 100);
-  assert.equal(server.maxConnections, 32);
+  assert.equal(server.maxConnections, 16);
 });
 
 test("Docker image paths map local JPG/PNG names to WebP without changing Node development", () => {
@@ -66,14 +66,17 @@ test("front-end avoids blur and backdrop-filter surfaces", () => {
 test("Docker deployment defines conservative resource ceilings", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
-  assert.ok(compose.includes("cpus: 0.25"));
-  assert.ok(compose.includes("cpu_shares: 64"));
-  assert.ok(compose.includes("mem_limit: 64m"));
-  assert.ok(compose.includes("memswap_limit: 64m"));
-  assert.ok(compose.includes("pids_limit: 32"));
+  assert.ok(compose.includes("cpus: 0.10"));
+  assert.ok(compose.includes("cpu_shares: 32"));
+  assert.ok(compose.includes("mem_limit: 48m"));
+  assert.ok(compose.includes("memswap_limit: 48m"));
+  assert.ok(compose.includes("pids_limit: 16"));
+  assert.ok(compose.includes("internal: true"));
   assert.ok(compose.includes("oom_score_adj: 500"));
-  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=32"));
-  assert.ok(dockerfile.includes("--interval=5m"));
+  assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=24"));
+  assert.ok(dockerfile.includes("FROM alpine:3.23@"));
+  assert.ok(dockerfile.includes("COPY --from=node-runtime /usr/local/bin/node"));
+  assert.ok(dockerfile.includes("--interval=10m"));
   assert.ok(!compose.includes("tmpfs:"));
   assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
 });
@@ -91,9 +94,10 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /worker-src 'none'/);
-  assert.match(csp, /img-src 'self' https:\/\/images\.unsplash\.com/);
+  assert.match(csp, /img-src 'self'(?:;|$)/);
+  assert.ok(csp.includes("connect-src 'self'"));
+  assert.doesNotMatch(csp, /https?:\/\//);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
-  assert.ok(csp.includes("connect-src 'self' https://images.unsplash.com"));
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
 });
@@ -214,25 +218,21 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
 
 });
 
-test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash scenes", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 32);
-  assert.equal(SCENE_LIBRARY.length, 32);
-  const bundledScenes = SCENE_LIBRARY.filter(scene => scene.file);
-  const remoteScenes = SCENE_LIBRARY.filter(scene => scene.image);
-  assert.equal(bundledScenes.length, 24);
-  assert.equal(remoteScenes.length, 8);
+test("landscape library contains only 24 local JPG/PNG assets and no remote scenes", () => {
+  assert.equal(SCENE_VARIANT_COUNT, 24);
+  assert.equal(SCENE_LIBRARY.length, 24);
   const ids = new Set(), files = new Set();
   const directory = path.join(__dirname, "..", "assets", "landscapes");
   const onDisk = fs.readdirSync(directory).sort();
-  assert.equal(onDisk.length, 24, "all 24 uploaded local images should be tracked");
-  assert.deepEqual(onDisk, bundledScenes.map(scene => scene.file).sort(), "every local image must be wired into the gallery");
+  assert.equal(onDisk.length, 24, "all 24 local source images should be tracked");
+  assert.deepEqual(onDisk, SCENE_LIBRARY.map(scene => scene.file).sort(), "every local image must be wired into the gallery");
   let total = 0;
-  for (const scene of bundledScenes) {
+  for (const scene of SCENE_LIBRARY) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.file, /^[A-Za-z0-9][A-Za-z0-9-]*\.(?:jpg|png)$/);
+    assert.match(scene.file, /^[A-Za-z0-9][A-Za-z0-9-]*\\.(?:jpg|png)$/);
     assert.equal(scene.provider, "Local");
-    assert.ok(!scene.source, "do not invent source attribution for locally uploaded files");
+    assert.ok(!scene.source && !scene.image, "scenes must not depend on remote image URLs");
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
     assert.ok(!files.has(scene.file), "local filenames must be unique");
     const content = fs.readFileSync(path.join(directory, scene.file));
@@ -245,51 +245,46 @@ test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash
     total += content.length;
     ids.add(scene.id); files.add(scene.file);
   }
-  for (const scene of remoteScenes) {
-    assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
-    assert.match(scene.image, /w=1920/);
-    assert.equal(scene.provider, "Unsplash");
-    assert.match(scene.author, /.+/);
-    assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
-  }
   assert.equal(ids.size, 24);
   assert.equal(files.size, 24);
-  assert.ok(total < 100 * 1024 * 1024, "local gallery should remain below 100 MiB");
+  assert.ok(total < 100 * 1024 * 1024, "local source gallery should remain below 100 MiB");
 });
 
-test("scene catalogue returns local and remote images and applies seasonal tints", () => {
+test("scene catalogue is local-only and applies seasonal tints", () => {
   assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg");
   assert.equal(sceneUrl("winter", "night", 23), "/assets/landscapes/yellow-minimalist-mountains-night.jpg");
   assert.equal(sceneSource(0).id, "colorful-mountains-landscape");
-  assert.match(sceneUrl("spring", "day", 24), /^https:\/\/images\.unsplash\.com\/photo-/);
-  assert.equal(sceneSource(24).provider, "Unsplash");
+  assert.equal(sceneSource(23).provider, "Local");
+  assert.throws(() => sceneUrl("spring", "day", 24), /variant/);
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 32), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 16);
-  assert.equal(chooseSceneVariant(() => 0.51, 16), 17);
-  assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
+  assert.equal(chooseSceneVariant(() => 0.51), 12);
+  assert.equal(chooseSceneVariant(() => 0.51, 12), 13);
+  assert.throws(() => chooseSceneVariant(() => 1), /\\[0, 1\\)/);
 });
 
-test("frontend uses only the approved external image CDN", () => {
+test("homepage source files contain no external image, font, API or preconnect dependency", () => {
   for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
     const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
-    assert.doesNotMatch(content, /https?:\/\/(?:freesvg|openclipart)\.org/i);
-    assert.doesNotMatch(content, /https?:\/\/images\.pexels\.com\/photos\//i);
+    assert.doesNotMatch(content, /https?:\\/\\//i, filename + " must remain offline");
   }
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.doesNotMatch(app, /\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\\s*\\(/);
   const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
-  assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
-  assert.ok(seasonal.includes('"provider":"Unsplash"'));
+  assert.doesNotMatch(seasonal, /https?:\\/\\//i);
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.doesNotMatch(html, /preconnect|dns-prefetch/i);
   const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
-  assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
+  assert.ok(localServer.includes("img-src 'self'"));
+  assert.ok(localServer.includes("connect-src 'self'"));
 });
 
-test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
+test("Docker Compose isolates the homepage on an internal network", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
-  assert.match(compose, /networks:\s*-\s*orbit-offline/);
-  assert.match(compose, /orbit-offline:\s*\n\s+driver:\s+bridge\s*\n\s+driver_opts:\s*\n\s+com\.docker\.network\.bridge\.enable_ip_masquerade:\s+"false"/);
+  assert.match(compose, /networks:\\s*-\\s*orbit-offline/);
+  assert.match(compose, /orbit-offline:\\s*\\n\\s+driver:\\s+bridge\\s*\\n\\s+internal:\\s+true/);
 });
 
 test("season selection follows northern hemisphere calendar cutoffs", () => {
