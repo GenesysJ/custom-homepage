@@ -101,10 +101,8 @@ jobs:
             set -eu
             ! ip -4 route show default | grep -q .
             ! ip -6 route show default | grep -q .
-            uid="$(awk "/^Uid:/ { print \$2 }" /proc/1/status)"
-            cap_eff="$(awk "/^CapEff:/ { print \$2 }" /proc/1/status)"
-            test "$uid" = "10001"
-            test "$cap_eff" = "0000000000000000"
+            grep -Eq '^Uid:[[:space:]]+10001[[:space:]]' /proc/1/status
+            grep -Eq '^CapEff:[[:space:]]+0+$' /proc/1/status
             directory=/usr/share/nginx/html/assets/landscapes
             count="$(find "$directory" -type f | wc -l)"
             non_webp="$(find "$directory" -type f ! -name "*.webp" | wc -l)"
