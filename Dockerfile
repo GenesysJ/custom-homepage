@@ -38,4 +38,4 @@ USER root
 EXPOSE 10000
 HEALTHCHECK --interval=10m --timeout=2s --start-period=10s --retries=2 CMD wget -q -O /dev/null http://127.0.0.1:10000/api/health || exit 1
 ENTRYPOINT ["/usr/local/bin/orbit-entrypoint"]
-CMD ["nginx","-e","/dev/stderr","-g","daemon off;"]
+CMD ["nginx","-e","stderr","-g","daemon off;"]
