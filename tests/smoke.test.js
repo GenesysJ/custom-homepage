@@ -386,8 +386,9 @@ test("seasonal selector is loaded locally before the homepage application", asyn
   assert.ok(htmlText.indexOf('src="/seasonal.js"') < htmlText.indexOf('src="/app.js"'));
 });
 
-test("admin navigation is marked for privileged sessions", () => {
+test("dashboard is a direct-link catalogue without role-based access claims", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(html, /data-view="admin" data-admin-only/);
-  assert.match(html, /data-view="infrastructure" data-admin-only/);
+  assert.doesNotMatch(html, /data-admin-only/);
+  assert.doesNotMatch(html, /data-view="admin"/);
+  assert.match(html, /data-view="infrastructure"/);
 });
