@@ -16,7 +16,7 @@
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
 - Limites CPU (0,05 vCPU), mémoire (32 Mio sans swap), processus (8), connexions Nginx (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
-- Bridge Docker sans masquerading IP (`enable_ip_masquerade=false`) et DNS sinkhole `192.0.2.1` : pas de NAT ni de résolution externe, mais le port publié reste accessible depuis l'hôte.
+- Réseau Docker `internal: true`, sans gateway externe, avec masquerading IP désactivé (`enable_ip_masquerade=false`) et DNS sinkhole `192.0.2.1` ; le port publié reste accessible depuis l'hôte via son binding.
 - Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
 - Seuls les 24 WebP optimisés (largeur maximale 1 920 px) sont inclus dans l'image ; les originaux ne sont pas copiés dans la couche runtime.
 
