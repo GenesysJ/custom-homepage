@@ -47,7 +47,7 @@ function applySecurityHeaders(response) {
       "script-src 'self'",
       "style-src 'self'",
       "img-src 'self' https://images.unsplash.com",
-      "connect-src 'self'",
+      "connect-src 'self' https://images.unsplash.com",
       "font-src 'self'",
       "media-src 'none'",
       "object-src 'none'",
