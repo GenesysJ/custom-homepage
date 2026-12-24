@@ -183,8 +183,9 @@ test("non-read methods are rejected", async () => {
 test("service catalogue follows the documented schema", () => {
   const config = readCatalog();
   assert.deepEqual(validateCatalog(config), []);
-  assert.equal(config.serviceCatalogVersion, 1);
+  assert.equal(config.serviceCatalogVersion, 2);
   assert.ok(config.services.length >= 10);
+  assert.ok(config.services.every(service => service.demo === true && !("url" in service)));
   assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
 });
 
@@ -215,6 +216,14 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   const apiKeyAlias = clone();
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
+
+  const demoWithUrl = clone();
+  demoWithUrl.services[0].url = "https://example.invalid";
+  assert.ok(validateCatalog(demoWithUrl).some(error => error.includes("omitted for demo cards")));
+
+  const connectedWithoutUrl = clone();
+  connectedWithoutUrl.services[0].demo = false;
+  assert.ok(validateCatalog(connectedWithoutUrl).some(error => error.includes("absolute HTTP(S) URL")));
 });
 
 function readJpegDimensions(buffer) {
