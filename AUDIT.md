@@ -12,11 +12,11 @@
 
 ## Docker
 
-- Image Alpine avec Nginx uniquement, utilisateur non-root.
+- Image Alpine avec Nginx, iproute2 et su-exec ; aucun runtime Node/npm. Nginx s'exécute sous UID 10001 après l'entrypoint de démarrage.
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
 - Limites CPU (0,05 vCPU), mémoire (32 Mio sans swap), processus (8), connexions Nginx (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
-- Le conteneur supprime les routes par défaut IPv4/IPv6 au démarrage puis lance Nginx sous UID 10001 sans capacité effective ; le bridge désactive NAT et communication inter-conteneurs (`enable_ip_masquerade=false`, `enable_icc=false`). Le DNS pointe vers un sinkhole non routable.
+- L'entrypoint utilise temporairement `NET_ADMIN`, `SETUID` et `SETGID` pour supprimer toutes les routes par défaut IPv4/IPv6, puis abandonne ses capacités et lance Nginx sous UID 10001 ; le bridge désactive NAT et communication inter-conteneurs (`enable_ip_masquerade=false`, `enable_icc=false`). Le DNS pointe vers un sinkhole non routable.
 - Port publié exclusivement sur `127.0.0.1:8088`, relayé par Tailscale Serve dans le tailnet en HTTPS ; aucun binding sur l'interface LAN.
 - Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
 - Seuls les 24 WebP optimisés (largeur maximale 1 920 px) sont inclus dans l'image ; les originaux ne sont pas copiés dans la couche runtime.
