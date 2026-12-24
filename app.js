@@ -21,11 +21,11 @@ const copy = {
     workspace:"ESPACE PERSONNEL", navHome:"Tous les services", navFavorites:"Favoris",
     navMedia:"Média & musique", navPhotos:"Photos", navProductivity:"Productivité",
     navHomeControl:"Maison connectée", navSecurity:"Sécurité", navInfrastructure:"Infrastructure",
-    localAccess:"ACCÈS PRIVÉ", localAccessDesc:"Utilise ton réseau local ou ton VPN",
+    localAccess:"ACCÈS PRIVÉ", localAccessDesc:"Accessible depuis ton réseau Tailscale",
     breadcrumbHome:"Accueil", heroEyebrow:"TON ÉCOSYSTÈME NUMÉRIQUE",
     heroLine1:"Tout ton univers.", heroLine2:"À portée de clic.",
     heroDescription:"Tes applications auto-hébergées, réunies dans un espace clair, rapide et élégant.",
-    heroMeta:"Accès direct depuis ton réseau local ou ton VPN.",
+    heroMeta:"Accès privé depuis ton réseau Tailscale.",
     welcomeBack:"TON ESPACE", morning:"Bonjour", afternoon:"Bon après-midi", evening:"Bonsoir",
     welcomeSubtitle:"Tous tes outils essentiels, sans détour.",
     availableServices:"Services configurés", yourFavorites:"Favoris enregistrés",
@@ -52,11 +52,11 @@ const copy = {
     workspace:"PERSONAL WORKSPACE", navHome:"All services", navFavorites:"Favorites",
     navMedia:"Media & music", navPhotos:"Photos", navProductivity:"Productivity",
     navHomeControl:"Smart home", navSecurity:"Security", navInfrastructure:"Infrastructure",
-    localAccess:"PRIVATE ACCESS", localAccessDesc:"Use your local network or VPN",
+    localAccess:"PRIVATE ACCESS", localAccessDesc:"Available from your Tailscale network",
     breadcrumbHome:"Home", heroEyebrow:"YOUR DIGITAL ECOSYSTEM",
     heroLine1:"Your whole world.", heroLine2:"One click away.",
     heroDescription:"Your self-hosted applications, gathered in a clear, fast and elegant space.",
-    heroMeta:"Direct access from your local network or VPN.",
+    heroMeta:"Private access from your Tailscale network.",
     welcomeBack:"YOUR WORKSPACE", morning:"Good morning", afternoon:"Good afternoon", evening:"Good evening",
     welcomeSubtitle:"Your essential tools, all in one place.",
     availableServices:"Configured services", yourFavorites:"Saved favorites",
@@ -163,7 +163,7 @@ function listServices() {
 function createCard(service) {
   const card = document.createElement("article");
   card.className = "service-card";
-  card.style.setProperty("--service-accent", /^#[0-9a-f]{6}$/i.test(service.accent || "") ? service.accent : "#9b8cff");
+  card.dataset.accent = /^#[0-9a-f]{6}$/i.test(service.accent || "") ? service.accent.toLowerCase() : "#9b8cff";
 
   const top = document.createElement("div");
   top.className = "card-top";
@@ -329,7 +329,8 @@ function applyScene(season, period, variant) {
     hero.classList.remove("scene-arrive");
     requestAnimationFrame(() => hero.classList.add("scene-arrive"));
   }
-  panel.style.setProperty("--scene-tint", seasonal.sceneTint(season, period));
+  panel.dataset.season = season;
+  panel.dataset.period = period;
 
   const source = seasonal.sceneSource(variant);
   const creditText = t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
@@ -340,7 +341,6 @@ function applyScene(season, period, variant) {
   credit.removeAttribute("href");
   credit.removeAttribute("target");
   credit.removeAttribute("rel");
-  credit.setAttribute("aria-disabled", "true");
   setText("#sceneIcon", sceneEmoji[period]);
   setText("#scenePeriod", sceneLabels[lang][period]);
   setText("#sceneSeason", sceneLabels[lang][season]);
@@ -383,7 +383,38 @@ function stepScene(direction) {
   refreshScene();
 }
 
+let uiRefreshTimer = null;
+
+function stopUiRefresh() {
+  if (uiRefreshTimer !== null) clearTimeout(uiRefreshTimer);
+  uiRefreshTimer = null;
+}
+
+function scheduleUiRefresh() {
+  stopUiRefresh();
+  if (document.visibilityState === "hidden") return;
+
+  // Align the clock to minute boundaries and sleep while this tab is in the background.
+  const delay = 60000 - (Date.now() % 60000);
+  uiRefreshTimer = setTimeout(() => {
+    uiRefreshTimer = null;
+    refreshScene();
+    greeting();
+    scheduleUiRefresh();
+  }, delay);
+}
+
 function bind() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      stopUiRefresh();
+      return;
+    }
+    refreshScene();
+    greeting();
+    scheduleUiRefresh();
+  });
+
   all(".nav-link").forEach(button => button.addEventListener("click", () => {
     view = button.dataset.view;
     category = "all";
@@ -448,7 +479,7 @@ function init() {
   bind();
   greeting();
   refreshScene(true);
-  setInterval(() => { refreshScene(); greeting(); }, 60000);
+  scheduleUiRefresh();
   render();
 }
 

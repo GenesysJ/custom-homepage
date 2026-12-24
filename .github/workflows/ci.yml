@@ -45,13 +45,17 @@ jobs:
           test "$image_bytes" -le 20000000
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
+          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.enable_icc=false orbit-offline-test-net
+          echo "Docker bridge options: $(docker network inspect --format='{{json .Options}}' orbit-offline-test-net)"
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --dns 192.0.2.1 \
             --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=1m,mode=1777 \
             --cap-drop ALL \
+            --cap-add NET_ADMIN \
+            --cap-add SETUID \
+            --cap-add SETGID \
             --security-opt no-new-privileges:true \
             --memory 32m \
             --memory-swap 32m \
@@ -96,6 +100,10 @@ jobs:
 
           docker exec orbit-personal-cloud-test sh -c '
             set -eu
+            ! ip -4 route show default | grep -q .
+            ! ip -6 route show default | grep -q .
+            grep -Eq '^Uid:[[:space:]]+10001[[:space:]]' /proc/1/status
+            grep -Eq '^CapEff:[[:space:]]+0+$' /proc/1/status
             directory=/usr/share/nginx/html/assets/landscapes
             count="$(find "$directory" -type f | wc -l)"
             non_webp="$(find "$directory" -type f ! -name "*.webp" | wc -l)"
@@ -112,14 +120,21 @@ jobs:
             ! command -v node >/dev/null 2>&1
             ! command -v npm >/dev/null 2>&1
             ! command -v cwebp >/dev/null 2>&1
-            test "$(id -u)" = "10001"
           '
 
-          seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
+          echo "Checking a small burst of localhost page requests..."
+          seq 1 40 | xargs -P 4 -I {} curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/
+          echo "The localhost request burst completed."
+          echo "Checking the health endpoint from inside the container..."
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
+          echo "The in-container health check completed."
+          echo "Container DNS: $(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
+          echo "Masquerade option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)"
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
+          echo "Inter-container communication option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_icc"}}' orbit-offline-test-net)"
+          test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_icc"}}' orbit-offline-test-net)" = "false"
           if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
             echo "Unexpected outbound TCP connection succeeded"
             exit 1
@@ -139,12 +154,21 @@ jobs:
             echo "Direct external DNS connectivity blocked as expected"
           fi
 
-          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
+          echo "Container Config.User: $(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)"
+          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "root"
+          echo "Container CapAdd: $(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)"
+          test "$(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)" = '["CAP_NET_ADMIN","CAP_SETGID","CAP_SETUID"]'
+          echo "Container memory limit: $(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "33554432"
+          echo "Container memory+swap limit: $(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "33554432"
+          echo "Container NanoCpus: $(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "50000000"
+          echo "Container CPU shares: $(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "16"
+          echo "Container PIDs limit: $(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "8"
+          echo "Container rootfs readonly: $(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' orbit-personal-cloud-test)" = "true"
           docker exec orbit-personal-cloud-test sh -c '
             memory_file=/sys/fs/cgroup/memory.current
@@ -152,6 +176,7 @@ jobs:
               memory_file=/sys/fs/cgroup/memory/memory.usage_in_bytes
             fi
             memory_bytes="$(cat "$memory_file")"
+            echo "Runtime cgroup memory in bytes: $memory_bytes"
             test "$memory_bytes" -le 25165824
             echo "Runtime cgroup memory: $((memory_bytes / 1024 / 1024)) MiB"
           '

@@ -18,7 +18,7 @@ RUN set -eux; \
 
 # Nginx serves the prebuilt static site; Node and all build tools stay out of runtime.
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS runtime
-RUN apk add --no-cache nginx \
+RUN apk add --no-cache nginx iproute2 su-exec \
     && addgroup -S -g 10001 orbit \
     && adduser -S -D -H -u 10001 -G orbit orbit
 WORKDIR /usr/share/nginx/html
@@ -29,9 +29,13 @@ COPY --chown=10001:10001 assets/favicon.svg ./assets/favicon.svg
 COPY --from=landscape-optimizer --chown=10001:10001 /optimized/ ./assets/landscapes/
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY nginx-security-headers.conf /etc/nginx/security-headers.conf
+COPY docker/orbit-entrypoint.sh /usr/local/bin/orbit-entrypoint
 
-RUN nginx -t
-USER 10001:10001
+RUN chmod 0755 /usr/local/bin/orbit-entrypoint && nginx -t
+# The entrypoint briefly starts with only the capabilities needed to remove all
+# default routes, then drops to UID/GID 10001 before Nginx starts.
+USER root
 EXPOSE 10000
 HEALTHCHECK --interval=10m --timeout=2s --start-period=10s --retries=2 CMD wget -q -O /dev/null http://127.0.0.1:10000/api/health || exit 1
-CMD ["nginx","-e","/dev/stderr","-g","daemon off;"]
+ENTRYPOINT ["/usr/local/bin/orbit-entrypoint"]
+CMD ["nginx","-e","stderr","-g","daemon off;"]

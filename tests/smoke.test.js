@@ -76,7 +76,7 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
-  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-e\",\"/dev/stderr\",\"-g\",\"daemon off;\"]"));
+  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-e\",\"stderr\",\"-g\",\"daemon off;\"]"));
   assert.ok(dockerfile.includes("--interval=10m"));
   assert.ok(compose.includes("tmpfs:"));
   assert.ok(compose.includes("size=1m,mode=1777"));
@@ -99,10 +99,17 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /worker-src 'none'/);
   assert.match(csp, /img-src 'self'(?:;|$)/);
   assert.ok(csp.includes("connect-src 'self'"));
+  assert.ok(csp.includes("style-src 'self'"));
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
   assert.doesNotMatch(csp, /https?:\/\//);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
-  assert.match(await response.text(), /ORBIT/);
+  const pageHtml = await response.text();
+  assert.match(pageHtml, /ORBIT/);
+  assert.ok(pageHtml.includes('href="/assets/favicon.svg"'));
+  assert.ok(!/unsplash|fonts\.googleapis|cdnjs|jsdelivr/i.test(pageHtml));
+  const frontend = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.doesNotMatch(frontend, /\.style(?:\.setProperty|\.cssText)/);
 });
 
 test("local JPEG and PNG landscape assets are served with the right types and caching", async () => {
@@ -306,7 +313,21 @@ test("Docker Compose blocks outbound NAT and external DNS", () => {
   assert.ok(compose.includes("orbit-offline:"));
   assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
   assert.ok(compose.includes("dns: [192.0.2.1]"));
+  assert.ok(compose.includes('"127.0.0.1:8088:10000"'));
+  assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
+  assert.ok(compose.includes('com.docker.network.bridge.enable_icc: "false"'));
+  assert.ok(!compose.includes("ORBIT_BIND_ADDRESS"));
   assert.ok(!compose.includes("internal: true"));
+  assert.ok(compose.includes("NET_ADMIN"));
+  assert.ok(compose.includes("SETUID"));
+  assert.ok(compose.includes("SETGID"));
+  const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
+  const entrypoint = fs.readFileSync(path.join(__dirname, "..", "docker", "orbit-entrypoint.sh"), "utf8");
+  assert.ok(dockerfile.includes("iproute2 su-exec"));
+  assert.ok(dockerfile.includes("orbit-entrypoint"));
+  assert.ok(entrypoint.includes("ip -4 route del default"));
+  assert.ok(entrypoint.includes("ip -6 route del default"));
+  assert.ok(entrypoint.includes("su-exec 10001:10001"));
 });
 
 

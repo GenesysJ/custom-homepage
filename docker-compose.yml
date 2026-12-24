@@ -3,16 +3,14 @@ services:
     build: .
     # latest is the default update channel; override ORBIT_IMAGE_TAG to pin or roll back.
     image: ghcr.io/genesysj/custom-homepage:${ORBIT_IMAGE_TAG:-latest}
+    pull_policy: never
     container_name: orbit-personal-cloud
     restart: unless-stopped
     networks:
       - orbit-offline
     ports:
-      # Host access stays on loopback by default; expose to LAN only behind firewall rules.
-      - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:10000"
-    environment:
-      PORT: "10000"
-      HOST: "0.0.0.0"
+      # Tailscale Serve proxies to this loopback-only port; never publish on the LAN.
+      - "127.0.0.1:8088:10000"
     # The homepage never needs name resolution. Use a reserved, unreachable DNS sink.
     dns: [192.0.2.1]
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
@@ -28,6 +26,11 @@ services:
     read_only: true
     cap_drop:
       - ALL
+    # Used only by the startup entrypoint to delete default routes and drop to UID 10001.
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     logging:
@@ -39,5 +42,8 @@ services:
 networks:
   orbit-offline:
     driver: bridge
+    # Defense in depth: no NAT and no container-to-container communication.
+    # The entrypoint also removes all IPv4/IPv6 default routes before Nginx starts.
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.enable_icc: "false"

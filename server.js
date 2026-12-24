@@ -51,7 +51,7 @@ function applySecurityHeaders(response) {
     "Content-Security-Policy": [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
+      "style-src 'self'",
       "img-src 'self'",
       "connect-src 'self'",
       "font-src 'self'",
