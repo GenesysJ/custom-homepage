@@ -14,7 +14,7 @@ services:
       HOST: "0.0.0.0"
       PORTAL_DEFAULT_USER: "Utilisateur"
       TRUST_PROXY_HEADERS: "false"
-    # ORBIT is a low-priority utility service; Jellyfin and other workloads get CPU preference.
+    # ORBIT is a lightweight demo portal with conservative resource limits.
     cpu_shares: 64
     cpus: 0.25
     mem_limit: 64m
