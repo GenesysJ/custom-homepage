@@ -58,12 +58,21 @@ jobs:
             orbit-personal-cloud:test
           trap 'docker rm --force orbit-personal-cloud-test >/dev/null 2>&1 || true; docker network rm orbit-offline-test-net >/dev/null 2>&1 || true' EXIT
 
+          ready=0
           for attempt in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:18080/api/health >/dev/null; then
+              ready=1
               break
             fi
             sleep 1
           done
+          if [[ "$ready" != "1" ]]; then
+            echo "Homepage is not reachable through the published host port; collecting diagnostics."
+            docker ps -a
+            docker logs orbit-personal-cloud-test || true
+            docker inspect orbit-personal-cloud-test || true
+            exit 1
+          fi
           curl --fail --silent http://127.0.0.1:18080/api/health | grep -F '"status":"ok"'
           curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           headers="$(curl --fail --silent --head http://127.0.0.1:18080/)"
