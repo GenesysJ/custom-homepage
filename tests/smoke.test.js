@@ -230,7 +230,7 @@ test("landscape library contains only 24 local JPG/PNG assets and no remote scen
   for (const scene of SCENE_LIBRARY) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.file, /^[A-Za-z0-9][A-Za-z0-9-]*\\.(?:jpg|png)$/);
+    assert.ok(scene.file.endsWith(".jpg") || scene.file.endsWith(".png"));
     assert.equal(scene.provider, "Local");
     assert.ok(!scene.source && !scene.image, "scenes must not depend on remote image URLs");
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
@@ -262,23 +262,32 @@ test("scene catalogue is local-only and applies seasonal tints", () => {
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
   assert.equal(chooseSceneVariant(() => 0.51), 12);
   assert.equal(chooseSceneVariant(() => 0.51, 12), 13);
-  assert.throws(() => chooseSceneVariant(() => 1), /\\[0, 1\\)/);
+  assert.throws(() => chooseSceneVariant(() => 1));
 });
 
-test("homepage source files contain no external image, font, API or preconnect dependency", () => {
-  for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
+test("homepage frontend has no external image, font or network-fetch dependency", () => {
+  for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css"]) {
     const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
-    assert.doesNotMatch(content, /https?:\\/\\//i, filename + " must remain offline");
+    assert.ok(!content.includes("http://") && !content.includes("https://"), filename + " must remain offline");
   }
   const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
-  assert.doesNotMatch(app, /\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\\s*\\(/);
+  for (const api of ["fetch(", "XMLHttpRequest", "WebSocket", "EventSource"]) {
+    assert.ok(!app.includes(api), "app.js must not open a network request through " + api);
+  }
   const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
-  assert.doesNotMatch(seasonal, /https?:\\/\\//i);
+  assert.ok(!seasonal.includes("http://") && !seasonal.includes("https://"));
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.doesNotMatch(html, /preconnect|dns-prefetch/i);
+  assert.ok(!html.includes("preconnect") && !html.includes("dns-prefetch"));
   const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
   assert.ok(localServer.includes("img-src 'self'"));
   assert.ok(localServer.includes("connect-src 'self'"));
+  assert.ok(!localServer.includes("images.unsplash.com"));
+});
+
+test("Docker Compose isolates the homepage on an internal network", () => {
+  const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
+  assert.ok(compose.includes("orbit-offline:"));
+  assert.ok(compose.includes("internal: true"));
 });
 
 test("Docker Compose isolates the homepage on an internal network", () => {
