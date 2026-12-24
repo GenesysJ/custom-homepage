@@ -15,7 +15,7 @@ ORBIT est une page d'accueil bilingue (français / anglais), conçue pour un NAS
 - Recherche, catégories, tri alphabétique et favoris enregistrés dans le navigateur.
 - Thèmes clair et sombre, interface mobile et raccourci clavier `Ctrl/⌘ + K`.
 - Galerie de 24 paysages locaux, optimisés en WebP au build. Aucun CDN, image distante ou accès Internet.
-- Serveur Nginx statique minimal en production, conteneur Docker isolé sur un réseau interne sans sortie Internet. Node.js sert uniquement au développement et aux tests.
+- Serveur Nginx statique minimal en production, bridge Docker sans NAT sortant et DNS externe bloqué. Node.js sert uniquement au développement et aux tests.
 
 ORBIT est un catalogue de raccourcis : il n'installe pas les applications et ne vérifie pas leur disponibilité. Chaque service conserve sa propre authentification.
 
