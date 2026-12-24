@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
-const { createServer, getListenHost } = require("../server");
+const { createServer, getListenHost, getAssetPath } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
 const { seasonAt, periodAt, sceneUrl, sceneTint, sceneSource, chooseSceneVariant, SCENE_LIBRARY, SCENE_VARIANT_COUNT } = require("../seasonal");
 
@@ -35,7 +35,20 @@ test("HTTP server bounds slow clients and persistent connections", () => {
   assert.equal(server.keepAliveTimeout, 5_000);
   assert.equal(server.maxHeadersCount, 32);
   assert.equal(server.maxRequestsPerSocket, 100);
-  assert.equal(server.maxConnections, 64);
+  assert.equal(server.maxConnections, 32);
+});
+
+test("Docker image paths map local JPG/PNG names to WebP without changing Node development", () => {
+  assert.equal(
+    getAssetPath("landscapes/Colorful-Mountains-Landscape-Minimalist.jpg", false),
+    path.join("assets", "landscapes", "Colorful-Mountains-Landscape-Minimalist.jpg")
+  );
+  assert.equal(
+    getAssetPath("landscapes/Blue-purple-minimalist.png", true),
+    path.join("assets", "landscapes", "Blue-purple-minimalist.webp")
+  );
+  assert.equal(getAssetPath("../secret.jpg", true), null);
+  assert.equal(getAssetPath("landscapes/%2e%2e/secret.jpg", true), null);
 });
 
 test("direct Node launch binds to loopback unless explicitly overridden", () => {
@@ -56,6 +69,7 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("cpus: 0.25"));
   assert.ok(compose.includes("cpu_shares: 64"));
   assert.ok(compose.includes("mem_limit: 64m"));
+  assert.ok(compose.includes("memswap_limit: 64m"));
   assert.ok(compose.includes("pids_limit: 32"));
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("NODE_OPTIONS=--max-old-space-size=32"));
@@ -233,7 +247,7 @@ test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash
   }
   for (const scene of remoteScenes) {
     assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
-    assert.match(scene.image, /w=3840/);
+    assert.match(scene.image, /w=1920/);
     assert.equal(scene.provider, "Unsplash");
     assert.match(scene.author, /.+/);
     assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
