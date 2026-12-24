@@ -1,30 +1,34 @@
 # Sécurité ORBIT
 
-ORBIT est un **tableau de bord statique de liens**. Il ne se connecte pas aux API des applications, ne stocke pas de compte utilisateur et n'effectue aucun contrôle d'accès sur les services ciblés.
+ORBIT est un **tableau de bord de raccourcis**. Il n'est ni une passerelle, ni un VPN, ni un reverse proxy, ni un gestionnaire d'identité.
 
-## Points importants
+## Règles essentielles
 
-- Le catalogue `config.js` est envoyé au navigateur et ses URL sont visibles par les visiteurs du site.
+- Le catalogue `config.js` est envoyé au navigateur : les URL sont visibles par les visiteurs.
 - Ne stocke jamais de mot de passe, clé API, jeton, cookie, secret ou URL signée dans `config.js`.
-- Les favoris, la langue et le thème sont stockés localement dans le navigateur ; ce ne sont pas des données privées ou synchronisées.
-- Masquer une catégorie ou ne pas afficher une carte n'est pas une mesure de sécurité.
-- Chaque application doit conserver son authentification propre. Utilise des mots de passe forts, MFA si disponible et des mises à jour régulières.
-- N'expose pas directement les interfaces d'administration sur Internet sans VPN ou reverse proxy authentifié.
-- Un lien `http://nas.local:PORT` ne devient pas privé ou sécurisé parce qu'il est affiché dans ORBIT ; il dépend du réseau depuis lequel le navigateur l'ouvre.
+- Le validateur refuse les identifiants intégrés et les noms de paramètres de jetons courants dans les URL, y compris les fragments.
+- Les favoris, la langue et le thème sont enregistrés dans le navigateur. Ils ne sont ni chiffrés ni synchronisés.
+- Les catégories et l'absence de carte ne constituent pas une mesure de contrôle d'accès.
+- Chaque application doit conserver son authentification propre. Active MFA lorsque c'est disponible et maintiens les applications à jour.
+- N'expose pas directement les interfaces d'administration sur Internet sans VPN ou reverse proxy HTTPS correctement authentifié.
+- Un lien `http://nas.local:PORT` dépend du réseau depuis lequel le navigateur l'ouvre.
 
-## Politique de contenu
+## Docker
 
-La Content Security Policy des déploiements Render autorise uniquement les ressources de même origine, ainsi que les images chargées depuis `images.unsplash.com`. Les scripts et feuilles de style viennent du dépôt. Les autres origines d'images, objets embarqués, frames et workers ne sont pas autorisés.
+Le conteneur est configuré pour :
+- fonctionner en utilisateur non-root ;
+- utiliser un système de fichiers en lecture seule ;
+- supprimer toutes les capacités Linux et interdire l'élévation de privilèges ;
+- limiter CPU, mémoire et nombre de processus ;
+- utiliser un réseau bridge sans masquerading sortant ;
+- publier le port hôte sur `127.0.0.1` par défaut.
 
-## Publication Render
+Le port est publié en loopback par défaut. Ne définis `ORBIT_BIND_ADDRESS=0.0.0.0` qu'avec un pare-feu LAN adapté ou un reverse proxy de confiance. N'expose pas directement ORBIT à Internet : il n'ajoute pas de connexion utilisateur au portail.
 
-Render publie le dossier `dist/` en tant que Static Site. Le service ne possède pas de serveur Node actif, de conteneur Docker, de base de données, de disque persistant ou de secret d'environnement. Le fichier `render.yaml` définit aussi les en-têtes de sécurité.
+## Politique navigateur
 
-Cette architecture réduit la partie exécutée par l'hébergeur, mais **ne contourne pas une suspension ou une restriction de compte**. Consulte les règles Render et contacte leur support si le service ou le compte est suspendu.
+La Content Security Policy limite les scripts, styles, connexions et images aux sources nécessaires. Les images externes sont autorisées uniquement depuis `images.unsplash.com`; les autres images restent embarquées dans le dépôt. Les cadres, objets et workers sont désactivés.
 
-## Contrôles automatisés
+## Signalement
 
-- Validation du schéma des URL et rejet des identifiants intégrés ou paramètres sensibles courants.
-- Tests HTTP du serveur local et de ses en-têtes.
-- Build statique vérifiant que le code serveur, les fichiers de configuration de build et les secrets ne sont pas copiés dans `dist/`.
-- Tests de navigation, de catalogue et de ressources d'images.
+Ne publie pas une vulnérabilité exploitable dans une issue publique. Utilise le signalement privé de vulnérabilité GitHub (onglet **Security**) lorsqu'il est disponible.
