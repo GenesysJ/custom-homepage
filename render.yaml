@@ -4,6 +4,7 @@ services:
     runtime: static
     buildCommand: npm run build
     staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
     previews:
       generation: automatic
     headers:
