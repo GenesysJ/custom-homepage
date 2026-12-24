@@ -27,7 +27,7 @@ Le port est publié en loopback par défaut. Ne définis `ORBIT_BIND_ADDRESS=0.0
 
 ## Politique navigateur
 
-La Content Security Policy limite les scripts, styles, connexions et images aux sources nécessaires. Les images externes sont autorisées uniquement depuis `images.unsplash.com`; les autres images restent embarquées dans le dépôt. Les cadres, objets et workers sont désactivés.
+La Content Security Policy limite les scripts, styles, connexions et images à la même origine (`'self'`). Elle n'autorise ni `unsafe-inline`, ni `unsafe-eval`, ni CDN, ni image distante. Les styles dynamiques de la page utilisent des attributs de données et une palette CSS locale. Les cadres, objets et workers sont désactivés.
 
 ## Signalement
 
