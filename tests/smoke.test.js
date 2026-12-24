@@ -82,7 +82,7 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /worker-src 'none'/);
   assert.match(csp, /img-src 'self' https:\/\/images\.unsplash\.com/);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
-  assert.doesNotMatch(csp, /img-src[^;]*\*/);
+  assert.ok(csp.includes("connect-src 'self' https://images.unsplash.com"));
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
 });
@@ -291,7 +291,7 @@ test("scene catalogue returns only local image paths and applies seasonal tints"
   assert.match(sceneUrl("spring", "day", 20), /^https:\/\/images\.unsplash\.com\/photo-/);
   assert.equal(sceneSource(20).provider, "Unsplash");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 20), /variant/);
+  assert.throws(() => sceneUrl("spring", "day", 28), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
@@ -300,12 +300,29 @@ test("scene catalogue returns only local image paths and applies seasonal tints"
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
-test("runtime homepage files do not reference external image hosts", () => {
+test("frontend uses only the approved external image CDN", () => {
   for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
     const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
     assert.doesNotMatch(content, /https?:\/\/(?:freesvg|openclipart)\.org/i);
     assert.doesNotMatch(content, /https?:\/\/images\.pexels\.com\/photos\//i);
   }
+  const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
+  assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
+  assert.ok(seasonal.includes('"provider": "Unsplash"'));
+  const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
+  assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
+});
+
+test("static build publishes only frontend files and landscape assets", () => {
+  const dist = path.join(__dirname, "..", "dist");
+  for (const file of ["index.html","app.js","config.js","seasonal.js","styles.css","assets/favicon.svg"]) {
+    assert.ok(fs.existsSync(path.join(dist, file)), file + " must be present in dist");
+  }
+  for (const file of ["server.js","package.json","render.yaml",".env"]) {
+    assert.equal(fs.existsSync(path.join(dist, file)), false, file + " must not be public");
+  }
+  const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+  assert.ok(html.includes('src="/config.js"'));
 });
 
 test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
