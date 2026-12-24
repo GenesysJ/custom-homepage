@@ -1,52 +1,67 @@
-# Catalogue de démonstration ORBIT
+# Configurer les applications ORBIT
 
-Le catalogue est piloté par les données dans `config.js`. Cette version est conçue comme une maquette visuelle : toutes les cartes sont fictives, affichent un badge **DÉMO** et ne déclenchent aucune navigation.
+Le catalogue réel est piloté par les données dans `config.js`. Chaque objet du tableau `services` génère une carte et son lien direct. Il n'y a pas de noms fictifs, de fausses destinations ou de connexion API.
 
-## Ajouter une carte fictive
-
-Ajoute un objet dans le tableau `services` de `config.js` :
+## Exemple d'une entrée
 
 ```js
 {
-  id: "sample-workspace",
-  name: "Sample Workspace",
+  id: "my-app",
+  name: "My App",
   category: "productivity",
   icon: "✦",
   accent: "#8b7bff",
-  demo: true,
-  roles: ["user", "admin"],
+  url: "https://app.example.net",
   description: {
-    fr: "Espace de démonstration fictif",
-    en: "Fictional demo workspace"
+    fr: "Description courte en français",
+    en: "Short English description"
   }
 }
 ```
 
-Une carte `demo: true` ne doit **pas** contenir de champ `url`. Le validateur rejette les URL pour les cartes de démonstration et le front-end affiche « Aperçu uniquement » au lieu d'un lien.
-
-## Règles des champs
+## Champs
 
 | Champ | Règle |
 | --- | --- |
 | `id` | Identifiant unique, stable, en minuscules avec tirets. |
 | `name` | Nom affiché, de 1 à 40 caractères. |
-| `category` | `media`, `productivity`, `automation`, `security` ou `infrastructure`. |
+| `category` | `media`, `photos`, `productivity`, `home`, `security` ou `infrastructure`. |
 | `icon` | Emoji ou glyphe texte court. |
 | `accent` | Couleur hexadécimale sur six chiffres. |
-| `demo` | Booléen obligatoire. Utiliser `true` pour une carte fictive. |
-| `roles` | Liste non vide contenant `user`, `admin`, ou les deux. |
+| `url` | URL HTTP(S) absolue, sans identifiant ni mot de passe. |
 | `description` | Description courte en français et en anglais, 100 caractères maximum chacune. |
-| `url` | Absente pour une carte DÉMO. Pour une intégration réelle explicitement souhaitée, elle doit être une URL HTTP(S) valide, sans identifiant ni jeton. |
 
-## Catégories
+La propriété `nasHost` en haut du fichier permet d'utiliser le modèle `http://{NAS_HOST}:PORT`. Elle doit contenir seulement le nom DNS ou l'adresse IP, sans protocole, port, chemin, identifiant ni paramètre.
 
-- `media` : galeries et aperçus multimédias fictifs.
-- `productivity` : espace de travail, notes, documents et calendrier de démonstration.
-- `automation` : exemples fictifs de flux et de tâches.
-- `security` : écrans d'aperçu sans stockage de données sensibles.
-- `infrastructure` : métriques et consoles simulées.
+## Applications déjà proposées
 
-## Contrôle qualité
+| Catégorie | Applications |
+| --- | --- |
+| Média | Jellyfin, Navidrome |
+| Photos | Immich |
+| Productivité | Nextcloud, Paperless-ngx, Vikunja, Mealie |
+| Maison connectée | Home Assistant |
+| Sécurité | Vaultwarden |
+| Infrastructure | Portainer, Grafana, Uptime Kuma, Syncthing |
+
+Les ports inclus dans `config.js` sont des exemples usuels. Vérifie les ports publiés dans ton Compose ou ton reverse proxy. Si un service utilise un domaine dédié, remplace son URL par le domaine HTTPS correspondant.
+
+## Comment choisir les URL
+
+- **Même réseau local :** utilise une adresse que les appareils de ton réseau peuvent résoudre, par exemple `http://nas.local:8096`.
+- **Accès distant :** privilégie le VPN ou un reverse proxy HTTPS avec authentification.
+- **Reverse proxy :** utilise le nom DNS public ou privé correspondant, par exemple `https://photos.example.net`.
+- **Évite les noms de service Docker** comme `http://jellyfin:8096` : ils ne sont généralement résolus qu'entre conteneurs, pas par le navigateur du visiteur.
+
+ORBIT ouvre les URL depuis le navigateur de l'utilisateur, pas depuis Render. Un lien local ne fonctionnera donc pas pour un visiteur qui n'est pas connecté au réseau local ou au VPN.
+
+## Sécurité
+
+**`config.js` est public côté navigateur.** N'y ajoute jamais de mot de passe, clé API, cookie, jeton, URL signée ou secret. Le validateur refuse les identifiants intégrés et les paramètres de jeton courants.
+
+Les cartes ORBIT ne protègent pas une application. Configure l'authentification et les autorisations dans chaque application ou sur le reverse proxy. Une URL cachée par le filtre ou absente des favoris reste une URL connue si quelqu'un peut lire le catalogue.
+
+## Vérifications
 
 Après chaque modification :
 
@@ -55,4 +70,4 @@ npm run check
 npm test
 ```
 
-Le validateur vérifie le schéma, les identifiants uniques, les catégories, les rôles, les couleurs, les descriptions et les URL. Il interdit notamment de définir une URL sur une carte `demo: true`.
+Le validateur vérifie les identifiants uniques, catégories, couleurs, descriptions et URL HTTP(S). Le build statique génère `dist/`, le seul dossier publié sur Render.
