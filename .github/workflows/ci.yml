@@ -44,6 +44,7 @@ jobs:
           docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
+            --dns 192.0.2.1 \
             --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=1m,mode=1777 \
             --cap-drop ALL \
@@ -112,7 +113,7 @@ jobs:
 
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
-          docker exec orbit-personal-cloud-test sh -c 'grep -q "192.0.2.1" /etc/resolv.conf || true'
+          test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
           if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
@@ -121,11 +122,17 @@ jobs:
           else
             echo "Outbound TCP connectivity blocked as expected"
           fi
-          if docker exec orbit-personal-cloud-test nslookup example.com 8.8.8.8 >/dev/null 2>&1; then
-            echo "Unexpected external DNS query succeeded"
+          if docker exec orbit-personal-cloud-test nslookup example.com >/dev/null 2>&1; then
+            echo "Unexpected default DNS resolution succeeded"
             exit 1
           else
-            echo "External DNS connectivity blocked as expected"
+            echo "Default DNS resolution blocked as expected"
+          fi
+          if docker exec orbit-personal-cloud-test nslookup example.com 8.8.8.8 >/dev/null 2>&1; then
+            echo "Unexpected direct external DNS query succeeded"
+            exit 1
+          else
+            echo "Direct external DNS connectivity blocked as expected"
           fi
 
           test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
