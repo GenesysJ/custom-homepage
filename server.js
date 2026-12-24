@@ -134,7 +134,7 @@ function createServer() {
     }
 
     // Stream assets instead of buffering entire image files in memory. This matters
-    // for the 4K PNG/JPEG gallery under the container's 64 MiB memory limit.
+    // for the 4K PNG/JPEG gallery under the container's 48 MiB memory limit.
     fs.stat(absolutePath, (error, stats) => {
       if (error || !stats.isFile()) {
         response.writeHead(404, {
