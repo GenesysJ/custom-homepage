@@ -1,7 +1,7 @@
 services:
   orbit-personal-cloud:
     build: .
-    image: ghcr.io/genesysj/custom-homepage:latest
+    image: ghcr.io/genesysj/custom-homepage:${ORBIT_IMAGE_TAG:-latest}
     container_name: orbit-personal-cloud
     restart: unless-stopped
     networks:
