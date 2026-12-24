@@ -4,11 +4,12 @@ services:
     runtime: static
     buildCommand: npm run build
     staticPublishPath: ./dist
-    pullRequestPreviewsEnabled: true
+    previews:
+      generation: automatic
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.unsplash.com; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.unsplash.com; connect-src 'self' https://images.unsplash.com; font-src 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
