@@ -52,8 +52,8 @@ function applySecurityHeaders(response) {
       "default-src 'self'",
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' https://images.unsplash.com",
-      "connect-src 'self' https://images.unsplash.com",
+      "img-src 'self'",
+      "connect-src 'self'",
       "font-src 'self'",
       "media-src 'none'",
       "object-src 'none'",
@@ -189,7 +189,7 @@ function createServer() {
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 32;
   server.maxRequestsPerSocket = 100;
-  server.maxConnections = 32;
+  server.maxConnections = 16;
 
   return server;
 }
