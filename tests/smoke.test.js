@@ -77,7 +77,9 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
   assert.ok(dockerfile.includes("CMD [\"nginx\",\"-g\",\"daemon off;\"]"));
   assert.ok(dockerfile.includes("--interval=10m"));
-  assert.ok(!compose.includes("tmpfs:"));
+  assert.ok(compose.includes("tmpfs:"));
+  assert.ok(compose.includes("size=1m,mode=1777"));
+  assert.ok(compose.includes("noexec,nosuid"));
   assert.ok(!dockerfile.includes("COPY --chown=node:node . ."));
 });
 
@@ -282,6 +284,13 @@ test("homepage frontend has no external image, font or network-fetch dependency"
   assert.ok(localServer.includes("img-src 'self'"));
   assert.ok(localServer.includes("connect-src 'self'"));
   assert.ok(!localServer.includes("images.unsplash.com"));
+  const nginxConfig = fs.readFileSync(path.join(__dirname, "..", "nginx.conf"), "utf8");
+  const nginxHeaders = fs.readFileSync(path.join(__dirname, "..", "nginx-security-headers.conf"), "utf8");
+  assert.ok(nginxConfig.includes("worker_processes 1;"));
+  assert.ok(nginxConfig.includes("worker_connections 16;"));
+  assert.ok(nginxConfig.includes("access_log off;"));
+  assert.ok(nginxConfig.includes("keepalive_timeout 2s;"));
+  assert.ok(nginxHeaders.includes("img-src 'self'; connect-src 'self'"));
 });
 
 test("Docker Compose isolates the homepage on an internal network", () => {
