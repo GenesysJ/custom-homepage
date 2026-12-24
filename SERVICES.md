@@ -11,7 +11,7 @@ Le catalogue réel est piloté par les données dans `config.js`. Chaque objet d
   category: "productivity",
   icon: "✦",
   accent: "#8b7bff",
-  url: "https://app.example.net",
+  url: "http://{NAS_HOST}:8096",
   description: {
     fr: "Description courte en français",
     en: "Short English description"
