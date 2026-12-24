@@ -75,7 +75,7 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
-  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-g\",\"daemon off;\"]"));
+  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-e\",\"/dev/stderr\",\"-g\",\"daemon off;\"]"));
   assert.ok(dockerfile.includes("--interval=10m"));
   assert.ok(compose.includes("tmpfs:"));
   assert.ok(compose.includes("size=1m,mode=1777"));
@@ -290,6 +290,9 @@ test("homepage frontend has no external image, font or network-fetch dependency"
   assert.ok(nginxConfig.includes("worker_connections 16;"));
   assert.ok(nginxConfig.includes("access_log off;"));
   assert.ok(nginxConfig.includes("keepalive_timeout 2s;"));
+  for (const path of ["client_body", "fastcgi", "proxy", "scgi", "uwsgi"]) {
+    assert.ok(nginxConfig.includes("/tmp/" + path), "Nginx temp data must stay on the writable tmpfs");
+  }
   assert.ok(nginxHeaders.includes("img-src 'self'; connect-src 'self'"));
 });
 
