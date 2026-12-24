@@ -6,12 +6,12 @@ const vm = require("node:vm");
 
 const CATEGORIES = new Set([
   "media",
+  "photos",
   "productivity",
   "home",
   "security",
   "infrastructure"
 ]);
-const ROLES = new Set(["user", "admin"]);
 const SERVICE_KEYS = new Set([
   "id", "name", "category", "icon", "accent", "url", "description"
 ]);
