@@ -16,6 +16,7 @@ services:
     cpu_shares: 64
     cpus: 0.25
     mem_limit: 64m
+    memswap_limit: 64m
     pids_limit: 32
     # Prefer sacrificing this non-essential homepage if the host hits OOM.
     oom_score_adj: 500
