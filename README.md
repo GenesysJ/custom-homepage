@@ -54,15 +54,11 @@ Le workflow GitHub Actions publie automatiquement `ghcr.io/genesysj/custom-homep
 Pour utiliser l'image publiée au lieu de construire localement :
 
 ```bash
-docker pull ghcr.io/genesysj/custom-homepage:latest
-docker run -d \
-  --name orbit-personal-cloud \
-  --restart unless-stopped \
-  -p 127.0.0.1:8088:10000 \
-  ghcr.io/genesysj/custom-homepage:latest
+docker compose pull
+docker compose up -d --no-build
 ```
 
-Si le package GHCR est privé, connecte Docker à GitHub Container Registry avant le pull. Pour le premier lancement ou pour une installation sans accès au registre, utilise plutôt `docker compose up -d --build` depuis le dépôt.
+Si le package GHCR est privé, connecte Docker à GitHub Container Registry avant le pull. Pour une installation construite directement depuis le code source, utilise `docker compose up -d --build`.
 
 ## Configurer les applications
 
