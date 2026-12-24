@@ -8,7 +8,7 @@
 - Recherche, catégories, tri, favoris et préférences gérés côté navigateur.
 - Aucun polling d'état, aucun appel API vers les applications, aucune base de données.
 - Galerie de **24 paysages locaux seulement** : 24 fichiers source JPG/PNG convertis en WebP à la construction ; aucune ressource distante.
-- Les images locales sont diffusées en streaming pour éviter de les charger entièrement en mémoire, notamment sous la limite mémoire Docker de 64 Mio.
+- Les images locales sont diffusées en streaming pour éviter de les charger entièrement en mémoire, notamment sous la limite mémoire Docker de 48 Mio.
 
 ## Docker
 
