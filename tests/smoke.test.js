@@ -200,27 +200,6 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
 
 });
 
-function readJpegDimensions(buffer) {
-  assert.deepEqual(Array.from(buffer.subarray(0, 3)), [255, 216, 255], "asset must be a JPEG");
-  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
-  let offset = 2;
-  while (offset < buffer.length) {
-    if (buffer[offset] !== 0xff) { offset++; continue; }
-    while (buffer[offset] === 0xff) offset++;
-    const marker = buffer[offset++];
-    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-    if (offset + 2 > buffer.length) break;
-    const length = buffer.readUInt16BE(offset);
-    if (frameMarkers.has(marker)) {
-      if (length < 7 || offset + 7 > buffer.length) break;
-      return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
-    }
-    if (marker === 0xda || length < 2) break;
-    offset += length;
-  }
-  throw new Error("JPEG dimensions could not be decoded");
-}
-
 test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash scenes", () => {
   assert.equal(SCENE_VARIANT_COUNT, 32);
   assert.equal(SCENE_LIBRARY.length, 32);
