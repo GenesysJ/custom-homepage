@@ -45,7 +45,7 @@ jobs:
           test "$image_bytes" -le 20000000
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
+          docker network create --driver bridge --internal --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --dns 192.0.2.1 \
@@ -120,6 +120,7 @@ jobs:
           test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
+          test "$(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)" = "true"
           if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
             echo "Unexpected outbound TCP connection succeeded"
             exit 1
