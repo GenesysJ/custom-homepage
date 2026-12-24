@@ -66,7 +66,7 @@ function applySecurityHeaders(response) {
   }
 }
 
-function createServer(env = process.env) {
+function createServer() {
   const server = http.createServer((request, response) => {
     applySecurityHeaders(response);
 
