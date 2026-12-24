@@ -1,10 +1,10 @@
 # Galerie ORBIT — 32 paysages
 
-La galerie contient **24 fichiers locaux** au format JPG ou PNG et **8 photographies Unsplash** chargées à la demande. Les 24 fichiers locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Le serveur les diffuse en flux, sans charger l'image complète en mémoire.
+La galerie contient **24 fichiers locaux** au format JPG ou PNG et **8 photographies Unsplash** chargées à la demande. Les 24 fichiers source locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Ils restent conservés dans le dépôt. Pendant le build Docker, ils sont convertis en WebP (qualité 80, largeur maximale de 1 920 px) ; seuls ces rendus optimisés sont copiés dans l'image finale. En lancement direct avec `npm start`, les originaux restent servis.
 
 ## Images locales ajoutées au dépôt
 
-Les fichiers suivants sont référencés dans `seasonal.js` et intégrés à l'image Docker :
+Les fichiers source suivants sont référencés dans `seasonal.js`. Docker les convertit avant de les inclure dans l'image finale :
 
 | Fichier | Format |
 | --- | --- |
@@ -41,7 +41,7 @@ Certains noms évoquent des univers de jeux vidéo connus. Cela ne permet pas de
 
 ## Huit scènes distantes — Unsplash
 
-Ces huit photographies sont référencées dans `seasonal.js`. Le navigateur charge une version optimisée en WebP avec une largeur maximale demandée de 3 840 px ; la résolution effectivement livrée dépend du fichier source.
+Ces huit photographies sont référencées dans `seasonal.js`. Le navigateur charge une version WebP avec une largeur maximale demandée de 1 920 px ; la résolution effectivement livrée dépend du fichier source.
 
 | Scène | Photographe | Source |
 | --- | --- | --- |
@@ -58,4 +58,4 @@ Unsplash publie ces images sous sa [licence Unsplash](https://unsplash.com/licen
 
 ## Contrôles automatisés
 
-La suite de tests vérifie que les 24 fichiers du dossier sont bien référencés, que les signatures JPEG/PNG correspondent à leur extension et que les 8 scènes distantes conservent leurs crédits et leurs URLs Unsplash. La CI teste aussi le service HTTP des deux formats depuis l'image Docker.
+La suite de tests vérifie que les 24 fichiers du dossier sont bien référencés, que les signatures JPEG/PNG correspondent à leur extension et que les 8 scènes distantes conservent leurs crédits et leurs URLs Unsplash. La CI contrôle les 24 WebP dans l'image finale, leur budget total, et vérifie que les anciennes URL JPG/PNG sont servies avec le bon type MIME WebP dans Docker.

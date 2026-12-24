@@ -336,9 +336,9 @@ function applyScene(season, period, variant) {
       panel.classList.remove("scene-image-failed");
     };
     if (source.image) {
-      const medium = source.image.replace("w=3840", "w=1920");
-      const small = source.image.replace("w=3840", "w=1280");
-      hero.srcset = small + " 1280w, " + medium + " 1920w, " + source.image + " 3840w";
+      const medium = source.image.replace("w=1920", "w=1280");
+      const small = source.image.replace("w=1920", "w=960");
+      hero.srcset = small + " 960w, " + medium + " 1280w, " + source.image + " 1920w";
       hero.sizes = "100vw";
     } else {
       hero.removeAttribute("srcset");

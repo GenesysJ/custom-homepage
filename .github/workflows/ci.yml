@@ -42,6 +42,7 @@ jobs:
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
             --memory 64m \
+            --memory-swap 64m \
             --cpus 0.25 \
             --cpu-shares 64 \
             --pids-limit 32 \
@@ -56,8 +57,28 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:18080/api/health
-          curl --fail --silent --output /dev/null http://127.0.0.1:18080/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg
-          curl --fail --silent --output /dev/null http://127.0.0.1:18080/assets/landscapes/Blue-purple-minimalist.png
+          for asset in Colorful-Mountains-Landscape-Minimalist.jpg Blue-purple-minimalist.png; do
+            url="http://127.0.0.1:18080/assets/landscapes/$asset"
+            headers="$(curl --fail --silent --head "$url")"
+            grep -iq '^content-type: image/webp' <<<"$headers"
+            size="$(curl --fail --silent --output /dev/null --write-out '%{size_download}' "$url")"
+            test "$size" -gt 0
+            test "$size" -le 2097152
+          done
+          docker exec orbit-personal-cloud-test node -e '
+            const fs = require("node:fs");
+            const directory = "/app/assets/landscapes";
+            const files = fs.readdirSync(directory);
+            const sizes = files.map(file => fs.statSync(directory + "/" + file).size);
+            const total = sizes.reduce((sum, size) => sum + size, 0);
+            if (files.length !== 24 || files.some(file => !file.endsWith(".webp"))) {
+              throw new Error("Runtime must contain exactly 24 WebP images and no source JPG/PNG files");
+            }
+            if (total > 15 * 1024 * 1024 || Math.max(...sizes) > 2 * 1024 * 1024) {
+              throw new Error("Optimized gallery exceeds its image-size budget");
+            }
+            console.log("Optimized gallery: " + files.length + " WebP files, " + (total / 1024 / 1024).toFixed(2) + " MiB total");
+          '
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
@@ -82,6 +103,7 @@ jobs:
           '
           test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "node"
           test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "67108864"
+          test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "67108864"
           test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "250000000"
           test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "64"
           test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "32"
