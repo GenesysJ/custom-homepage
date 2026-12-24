@@ -45,7 +45,7 @@ function applySecurityHeaders(response) {
     "Content-Security-Policy": [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
       "img-src 'self' https://images.unsplash.com",
       "connect-src 'self' https://images.unsplash.com",
       "font-src 'self'",
@@ -103,7 +103,7 @@ function createServer(env = process.env) {
         "Cache-Control": "no-store",
         "Content-Type": "application/json; charset=utf-8"
       });
-      response.end(JSON.stringify({ status: "ok", service: "orbit-nas-portal" }));
+      response.end(JSON.stringify({ status: "ok", service: "orbit-personal-cloud" }));
       return;
     }
 
