@@ -290,11 +290,6 @@ test("Docker Compose isolates the homepage on an internal network", () => {
   assert.ok(compose.includes("internal: true"));
 });
 
-test("Docker Compose isolates the homepage on an internal network", () => {
-  const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
-  assert.match(compose, /networks:\\s*-\\s*orbit-offline/);
-  assert.match(compose, /orbit-offline:\\s*\\n\\s+driver:\\s+bridge\\s*\\n\\s+internal:\\s+true/);
-});
 
 test("season selection follows northern hemisphere calendar cutoffs", () => {
   const localDate = value => new Date(value + "T12:00:00");
