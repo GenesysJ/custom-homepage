@@ -7,17 +7,15 @@ const vm = require("node:vm");
 const CATEGORIES = new Set([
   "media",
   "productivity",
-  "automation",
+  "home",
   "security",
   "infrastructure"
 ]);
 const ROLES = new Set(["user", "admin"]);
 const SERVICE_KEYS = new Set([
-  "id", "name", "category", "icon", "accent", "demo", "url", "roles", "description"
+  "id", "name", "category", "icon", "accent", "url", "description"
 ]);
-const REQUIRED_SERVICE_KEYS = new Set([
-  "id", "name", "category", "icon", "accent", "demo", "roles", "description"
-]);
+const REQUIRED_SERVICE_KEYS = new Set(SERVICE_KEYS);
 const SENSITIVE_QUERY_KEYS = new Set([
   "token", "accesstoken", "refreshtoken", "apikey", "xapikey",
   "password", "passwd", "secret", "authorization", "auth",
@@ -64,8 +62,8 @@ function validateCatalog(config) {
     return ["ORBIT_CONFIG must be an object."];
   }
 
-  if (config.serviceCatalogVersion !== 2) {
-    add("serviceCatalogVersion must be 2.");
+  if (config.serviceCatalogVersion !== 3) {
+    add("serviceCatalogVersion must be 3.");
   }
   if (!isValidNasHost(config.nasHost)) {
     add("nasHost must be a hostname or IP only (no scheme, port, path or credentials).");
@@ -127,15 +125,6 @@ function validateCatalog(config) {
     }
 
     if (
-      !Array.isArray(service.roles) ||
-      service.roles.length === 0 ||
-      service.roles.some(role => !ROLES.has(role)) ||
-      new Set(service.roles).size !== service.roles.length
-    ) {
-      add(prefix + ".roles must be a non-empty unique list containing only user and/or admin.");
-    }
-
-    if (
       !service.description ||
       typeof service.description !== "object" ||
       !hasText(service.description.fr, 100) ||
@@ -144,38 +133,28 @@ function validateCatalog(config) {
       add(prefix + ".description must contain concise fr and en strings (max 100 characters each).");
     }
 
-    if (typeof service.demo !== "boolean") {
-      add(prefix + ".demo must be a boolean.");
+    if (!hasText(service.url, 300)) {
+      add(prefix + ".url must be an absolute HTTP(S) URL.");
+      continue;
     }
 
-    if (service.demo === true) {
-      if ("url" in service) {
-        add(prefix + ".url must be omitted for demo cards.");
+    try {
+      const resolved = service.url.replaceAll("{NAS_HOST}", config.nasHost || "");
+      const parsed = new URL(resolved);
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        add(prefix + ".url must use HTTP or HTTPS.");
       }
-    } else {
-      if (!hasText(service.url, 300)) {
-        add(prefix + ".url must be an absolute HTTP(S) URL for a connected service.");
-        continue;
+      if (parsed.username || parsed.password) {
+        add(prefix + ".url must not contain embedded credentials.");
       }
-
-      try {
-        const resolved = service.url.replaceAll("{NAS_HOST}", config.nasHost || "");
-        const parsed = new URL(resolved);
-        if (!["http:", "https:"].includes(parsed.protocol)) {
-          add(prefix + ".url must use HTTP or HTTPS.");
+      for (const key of parsed.searchParams.keys()) {
+        if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))) {
+          add(prefix + ".url must not contain credentials or tokens in query parameters.");
+          break;
         }
-        if (parsed.username || parsed.password) {
-          add(prefix + ".url must not contain embedded credentials.");
-        }
-        for (const key of parsed.searchParams.keys()) {
-          if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""))) {
-            add(prefix + ".url must not contain credentials or tokens in query parameters.");
-            break;
-          }
-        }
-      } catch {
-        add(prefix + ".url is invalid after replacing {NAS_HOST}.");
       }
+    } catch {
+      add(prefix + ".url is invalid after replacing {NAS_HOST}.");
     }
   }
 
