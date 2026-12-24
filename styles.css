@@ -147,7 +147,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 8px; background: rgba(255,255,255,.06); color: #f3f3ff; cursor: pointer; font-size: 10px;
 }
 .scene-control:hover { border-color: rgba(174,151,255,.7); background: rgba(158,132,255,.16); }
-.hero-side-note { position: absolute; right: 20px; bottom: 17px; max-width: 48%; color: rgba(240,244,255,.78); font-size: 8px; text-align: right; text-shadow: 0 1px 5px #000; }
+.hero-side-note { position: absolute; right: 20px; bottom: 17px; max-width: 48%; color: rgba(240,244,255,.78); font-size: 8px; text-align: right; text-shadow: 0 1px 5px #000; text-decoration: none; }
+.hero-side-note:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .welcome-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 29px 4px 23px; }
 .welcome-kicker { color: var(--subtle); font-size: 8px; font-weight: 850; letter-spacing: .21em; }
 .welcome-row h2 { margin: 6px 0 5px; font-size: 22px; font-weight: 750; letter-spacing: -.025em; }
