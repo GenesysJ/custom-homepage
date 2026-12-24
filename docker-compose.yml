@@ -3,6 +3,7 @@ services:
     build: .
     # latest is the default update channel; override ORBIT_IMAGE_TAG to pin or roll back.
     image: ghcr.io/genesysj/custom-homepage:${ORBIT_IMAGE_TAG:-latest}
+    pull_policy: never
     container_name: orbit-personal-cloud
     restart: unless-stopped
     networks:
@@ -10,9 +11,6 @@ services:
     ports:
       # Tailscale Serve proxies to this loopback-only port; never publish on the LAN.
       - "127.0.0.1:8088:10000"
-    environment:
-      PORT: "10000"
-      HOST: "0.0.0.0"
     # The homepage never needs name resolution. Use a reserved, unreachable DNS sink.
     dns: [192.0.2.1]
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
