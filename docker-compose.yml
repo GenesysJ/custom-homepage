@@ -12,8 +12,6 @@ services:
     environment:
       PORT: "10000"
       HOST: "0.0.0.0"
-      PORTAL_DEFAULT_USER: "Utilisateur"
-      TRUST_PROXY_HEADERS: "false"
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
     cpu_shares: 64
     cpus: 0.25
