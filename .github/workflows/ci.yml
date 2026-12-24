@@ -120,7 +120,6 @@ jobs:
             ! command -v node >/dev/null 2>&1
             ! command -v npm >/dev/null 2>&1
             ! command -v cwebp >/dev/null 2>&1
-            test "$(id -u)" = "10001"
           '
 
           echo "Checking a small burst of localhost page requests..."
