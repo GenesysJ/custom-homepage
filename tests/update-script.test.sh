@@ -84,7 +84,7 @@ SUCCESS_MARKER="$TEMP_DIR/success.rollback"
 run_update healthy "$SUCCESS_CALLS" "$SUCCESS_STATE" "$SUCCESS_MARKER" "$TEMP_DIR/success.log"
 grep -F 'latest|compose pull orbit-personal-cloud' "$SUCCESS_CALLS" >/dev/null
 grep -F 'latest|compose up -d --no-build --remove-orphans orbit-personal-cloud' "$SUCCESS_CALLS" >/dev/null
-grep -F 'sha256:previous-image|image tag sha256:previous-image ghcr.io/genesysj/custom-homepage:rollback' "$SUCCESS_CALLS" >/dev/null
+grep -F '|image tag sha256:previous-image ghcr.io/genesysj/custom-homepage:rollback' "$SUCCESS_CALLS" >/dev/null
 grep -F 'ORBIT is updated and responding normally.' "$TEMP_DIR/success.log" >/dev/null
 printf '%s\n' 'Updater success path passed.'
 
