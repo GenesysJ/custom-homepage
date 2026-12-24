@@ -8,9 +8,9 @@ services:
       - orbit-offline
     ports:
       # Host access stays on loopback by default; expose to LAN only behind firewall rules.
-      - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:8080"
+      - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:10000"
     environment:
-      PORT: "8080"
+      PORT: "10000"
       HOST: "0.0.0.0"
       PORTAL_DEFAULT_USER: "Utilisateur"
       TRUST_PROXY_HEADERS: "false"
