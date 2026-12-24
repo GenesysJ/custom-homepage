@@ -46,6 +46,7 @@ jobs:
       - name: Docker runtime smoke test on an isolated network
         run: |
           docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.enable_icc=false orbit-offline-test-net
+          echo "Docker bridge options: $(docker network inspect --format='{{json .Options}}' orbit-offline-test-net)"
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --dns 192.0.2.1 \
@@ -124,9 +125,12 @@ jobs:
 
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
+          echo "Container DNS: $(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
+          echo "Masquerade option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)"
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
+          echo "Inter-container communication option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_icc"}}' orbit-offline-test-net)"
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_icc"}}' orbit-offline-test-net)" = "false"
           if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
             echo "Unexpected outbound TCP connection succeeded"
@@ -161,6 +165,7 @@ jobs:
               memory_file=/sys/fs/cgroup/memory/memory.usage_in_bytes
             fi
             memory_bytes="$(cat "$memory_file")"
+            echo "Runtime cgroup memory in bytes: $memory_bytes"
             test "$memory_bytes" -le 25165824
             echo "Runtime cgroup memory: $((memory_bytes / 1024 / 1024)) MiB"
           '
