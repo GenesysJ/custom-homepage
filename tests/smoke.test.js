@@ -267,7 +267,7 @@ test("frontend uses only the approved external image CDN", () => {
   }
   const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
   assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
-  assert.match(seasonal, /"provider"\\s*:\\s*"Unsplash"/);
+  assert.ok(seasonal.includes('"provider":"Unsplash"'));
   const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
   assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
 });
