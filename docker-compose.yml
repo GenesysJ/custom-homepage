@@ -39,5 +39,7 @@ services:
 networks:
   orbit-offline:
     driver: bridge
+    # No default gateway or route to external network interfaces.
+    internal: true
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
