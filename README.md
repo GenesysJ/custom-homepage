@@ -14,8 +14,9 @@ ORBIT est une page d'accueil bilingue (français / anglais), conçue pour un NAS
 - 13 services préconfigurés : Jellyfin, Immich, Nextcloud, Home Assistant, Grafana et autres.
 - Recherche, catégories, tri alphabétique et favoris enregistrés dans le navigateur.
 - Thèmes clair et sombre, interface mobile et raccourci clavier `Ctrl/⌘ + K`.
-- Galerie de 24 paysages locaux, optimisés en WebP au build. Aucun CDN, image distante ou accès Internet.
-- Serveur Nginx statique minimal en production, bridge Docker sans NAT sortant et DNS externe bloqué. Node.js sert uniquement au développement et aux tests.
+- Galerie de 24 paysages conservés dans Git, optimisés en WebP au build. Favicon SVG, icônes Unicode et styles sont locaux : aucun CDN, police distante, logo distant ou tracking.
+- Nginx statique minimal en production, sans dépendance d'exécution ni appels réseau sortants. Le conteneur supprime ses routes IPv4/IPv6 par défaut avant de lancer Nginx.
+- Port Docker lié exclusivement à `127.0.0.1`, publié dans le tailnet par Tailscale Serve (HTTPS). Aucun port ORBIT n'est exposé au LAN ou à Internet.
 
 ORBIT est un catalogue de raccourcis : il n'installe pas les applications et ne vérifie pas leur disponibilité. Chaque service conserve sa propre authentification.
 
@@ -28,7 +29,7 @@ git clone https://github.com/GenesysJ/custom-homepage.git
 cd custom-homepage
 ```
 
-Dans `config.js`, remplace `nas.local` par le nom DNS ou l'adresse IP de ton serveur, puis ajuste les ports si nécessaire.
+Le nom d'hôte des liens de services est automatiquement repris de l'URL Tailscale Serve (MagicDNS). Ajuste seulement les ports dans `config.js` si nécessaire.
 
 Construis et démarre ORBIT :
 
@@ -36,17 +37,22 @@ Construis et démarre ORBIT :
 docker compose up -d --build
 ```
 
-Ouvre [http://localhost:8088](http://localhost:8088). Par défaut, le port est accessible uniquement depuis le serveur (`127.0.0.1`).
-
-Pour autoriser l'accès depuis ton réseau local, configure d'abord ton pare-feu, puis lance :
+Le port hôte est volontairement lié à `127.0.0.1:8088`. Pour l'exposer uniquement dans ton tailnet, configure Tailscale Serve sur le NAS :
 
 ```bash
-ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build
+tailscale serve --bg 8088
+tailscale serve status
 ```
 
-Pour que ce choix soit conservé lors des mises à jour planifiées, place `ORBIT_BIND_ADDRESS=0.0.0.0` dans un fichier local `.env` à côté de `docker-compose.yml`. Une variable passée ponctuellement à une commande n'est pas transmise à cron.
+Ouvre l'URL HTTPS `https://<machine>.<tailnet>.ts.net` affichée par Tailscale Serve. Le service reste accessible aux appareils autorisés dans ton tailnet ; les règles ACL Tailscale continuent de s'appliquer. **N'utilise pas Tailscale Funnel** et ne modifie pas le binding Docker en `0.0.0.0`.
 
-N'expose pas directement ce port sur Internet. Pour un accès distant, utilise un VPN ou un reverse proxy HTTPS correctement authentifié.
+Pour retirer le partage privé :
+
+```bash
+tailscale serve reset
+```
+
+Tailscale Serve nécessite HTTPS et MagicDNS activés dans ton tailnet.
 
 ## Utiliser l'image publiée sur GHCR
 
@@ -68,31 +74,16 @@ ORBIT_IMAGE_TAG=sha-<commit> docker compose up -d --no-build
 
 L'image publiée contient la configuration par défaut ; pour personnaliser `config.js`, construis l'image depuis le dépôt avec `docker compose up -d --build`.
 
-### Mise à jour automatique chaque nuit
+### Mises à jour ponctuelles
 
-Le script `scripts/update-orbit.sh` met à jour le conteneur depuis l'hôte Docker. Il n'ajoute aucun conteneur permanent et ne tourne pas en arrière-plan : il s'exécute uniquement lorsqu'il est lancé par le planificateur du NAS.
-
-Teste-le une première fois depuis le dépôt :
+Aucune tâche cron de mise à jour n'est installée par défaut. Pour mettre à jour ORBIT, lance volontairement la récupération depuis l'hôte Docker :
 
 ```bash
-sh scripts/update-orbit.sh
+docker compose pull
+docker compose up -d --no-build
 ```
 
-Pour l'exécuter chaque nuit à 4 h, ajoute cette tâche à la crontab de l'utilisateur qui a accès à Docker (remplace le chemin par celui du dépôt sur ton NAS) :
-
-```cron
-0 4 * * * /bin/sh /chemin/vers/custom-homepage/scripts/update-orbit.sh
-```
-
-Le script sauvegarde l'image réellement utilisée sous le tag local `rollback`, récupère `latest`, applique la mise à jour puis vérifie l'endpoint HTTP local. Si la nouvelle image ne répond pas correctement dans le délai prévu, il restaure automatiquement l'image précédente. Une erreur pendant le téléchargement laisse le conteneur actuel en place.
-
-Pour revenir manuellement à la dernière image sauvegardée localement :
-
-```bash
-ORBIT_IMAGE_TAG=rollback docker compose up -d --no-build
-```
-
-Les tags SHA publiés sur GHCR restent également disponibles pour un retour arrière vers un commit précis. Le téléchargement est effectué par Docker sur l'hôte ; le conteneur ORBIT conserve son isolation réseau sans accès Internet sortant.
+Le téléchargement GHCR utilise alors la connexion de l'hôte, uniquement pendant cette opération. Le conteneur ORBIT lui-même n'a pas de route par défaut et ne peut pas télécharger de mise à jour. Pour garder une image figée, épingle un tag de version ou un tag `sha-<commit>`. Le script `scripts/update-orbit.sh` reste facultatif et ne doit pas être planifié si tu ne souhaites aucune activité réseau automatique sur l'hôte.
 
 ## Configuration
 
