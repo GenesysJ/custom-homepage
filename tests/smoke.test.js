@@ -297,10 +297,12 @@ test("homepage frontend has no external image, font or network-fetch dependency"
   assert.ok(nginxHeaders.includes("img-src 'self'; connect-src 'self'"));
 });
 
-test("Docker Compose isolates the homepage on an internal network", () => {
+test("Docker Compose blocks outbound NAT and external DNS", () => {
   const compose = fs.readFileSync(path.join(__dirname, "..", "docker-compose.yml"), "utf8");
   assert.ok(compose.includes("orbit-offline:"));
-
+  assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
+  assert.ok(compose.includes("dns: [192.0.2.1]"));
+  assert.ok(!compose.includes("internal: true"));
 });
 
 
