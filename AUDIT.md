@@ -7,17 +7,17 @@
 - Catalogue de 13 applications auto-hébergées configurables dans `config.js`.
 - Recherche, catégories, tri, favoris et préférences gérés côté navigateur.
 - Aucun polling d'état, aucun appel API vers les applications, aucune base de données.
-- Galerie de **32 paysages** : 24 fichiers source JPG/PNG convertis en WebP à la construction, et 8 images Unsplash WebP chargées à la demande.
+- Galerie de **24 paysages locaux seulement** : 24 fichiers source JPG/PNG convertis en WebP à la construction ; aucune ressource distante.
 - Les images locales sont diffusées en streaming pour éviter de les charger entièrement en mémoire, notamment sous la limite mémoire Docker de 64 Mio.
 
 ## Docker
 
 - Image Node Alpine, utilisateur non-root.
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
-- Limites CPU (0,25 vCPU), mémoire (64 Mio sans swap), processus (32), connexions (32) et logs.
+- Limites CPU (0,10 vCPU), mémoire (48 Mio sans swap), processus (16), connexions (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
-- Réseau bridge avec masquerading désactivé ; le serveur n'a pas besoin de sortie réseau.
-- Le navigateur des visiteurs charge directement les fonds Unsplash autorisés par la CSP.
+- Réseau bridge Docker `internal: true` : aucun accès sortant ni route vers Internet. Le port publié reste accessible en entrée.
+- Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
 - Seuls les 24 WebP optimisés (largeur maximale 1 920 px) sont inclus dans l'image ; les originaux ne sont pas copiés dans la couche runtime.
 
 ## Sécurité et limites assumées
@@ -33,7 +33,7 @@
 
 - Vérification syntaxique Node.js et validation du catalogue.
 - Tests HTTP, en-têtes de sécurité, routes, signatures des sources JPG/PNG et budget du catalogue WebP runtime.
-- Construction Docker et test runtime dans un réseau isolé.
+- Construction Docker, budget image compressée, smoke test sous limites strictes et test TCP/UDP/DNS négatif sur réseau interne.
 - Validation Docker Compose.
 - CodeQL sur JavaScript.
 - OpenSSF Scorecard pour évaluer la sécurité de la chaîne d'approvisionnement.
