@@ -13,11 +13,11 @@ services:
       PORT: "10000"
       HOST: "0.0.0.0"
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
-    cpu_shares: 64
-    cpus: 0.25
-    mem_limit: 64m
-    memswap_limit: 64m
-    pids_limit: 32
+    cpu_shares: 32
+    cpus: 0.10
+    mem_limit: 48m
+    memswap_limit: 48m
+    pids_limit: 16
     # Prefer sacrificing this non-essential homepage if the host hits OOM.
     oom_score_adj: 500
     read_only: true
@@ -34,5 +34,4 @@ services:
 networks:
   orbit-offline:
     driver: bridge
-    driver_opts:
-      com.docker.network.bridge.enable_ip_masquerade: "false"
+    internal: true
