@@ -33,9 +33,15 @@ jobs:
         run: npm test
       - name: Docker build
         run: docker build --pull -t orbit-personal-cloud:test .
+      - name: Enforce compressed Docker image budget
+        run: |
+          docker image save orbit-personal-cloud:test | gzip -1 > /tmp/orbit-image.tar.gz
+          image_bytes="$(stat -c '%s' /tmp/orbit-image.tar.gz)"
+          echo "Compressed Docker image size: $((image_bytes / 1024 / 1024)) MiB"
+          test "$image_bytes" -le 50000000
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
+          docker network create --driver bridge --internal orbit-offline-test-net
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --read-only \
@@ -81,32 +87,79 @@ jobs:
           '
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
-          test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
+          test "$(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)" = "true"
           docker exec orbit-personal-cloud-test node -e '
             const net = require("node:net");
-            const socket = net.createConnection({host:"1.1.1.1",port:443});
-            let done = false;
-            const finish = (blocked, detail) => {
-              if (done) return;
-              done = true;
-              socket.destroy();
-              if (blocked) {
-                console.log("Outbound network blocked as expected: " + detail);
-                process.exit(0);
-              }
-              console.error("Unexpected outbound connection succeeded");
-              process.exit(1);
-            };
-            socket.setTimeout(3000, () => finish(true, "timeout"));
-            socket.once("connect", () => finish(false, "connected"));
-            socket.once("error", error => finish(true, error.code || "network error"));
+            const dgram = require("node:dgram");
+            const endpoints = [{host:"1.1.1.1",port:443},{host:"8.8.8.8",port:53},{host:"9.9.9.9",port:443}];
+            function expectTcpBlocked(endpoint) {
+              return new Promise((resolve, reject) => {
+                const socket = net.createConnection(endpoint);
+                let done = false;
+                const finish = (blocked, detail) => {
+                  if (done) return;
+                  done = true;
+                  socket.destroy();
+                  if (blocked) {
+                    console.log("TCP egress blocked to " + endpoint.host + ":" + endpoint.port + " (" + detail + ")");
+                    resolve();
+                  } else {
+                    reject(new Error("Unexpected outbound TCP connection to " + endpoint.host + ":" + endpoint.port));
+                  }
+                };
+                socket.setTimeout(1500, () => finish(true, "timeout"));
+                socket.once("connect", () => finish(false, "connected"));
+                socket.once("error", error => finish(true, error.code || "network error"));
+              });
+            }
+            function expectDnsBlocked() {
+              return new Promise((resolve, reject) => {
+                const socket = dgram.createSocket("udp4");
+                let done = false;
+                const finish = (blocked, detail) => {
+                  if (done) return;
+                  done = true;
+                  clearTimeout(timer);
+                  socket.close();
+                  if (blocked) {
+                    console.log("External DNS blocked (" + detail + ")");
+                    resolve();
+                  } else {
+                    reject(new Error("External DNS response unexpectedly received"));
+                  }
+                };
+                const timer = setTimeout(() => finish(true, "no response"), 1500);
+                socket.once("message", () => finish(false, "DNS response"));
+                socket.once("error", error => finish(true, error.code || "UDP error"));
+                const query = Buffer.from([0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,0x00,0x00,0x01,0x00,0x01]);
+                socket.send(query, 53, "8.8.8.8", error => {
+                  if (error) finish(true, error.code || "send blocked");
+                });
+              });
+            }
+            (async () => {
+              await Promise.all(endpoints.map(expectTcpBlocked));
+              await expectDnsBlocked();
+              console.log("Offline network check passed.");
+            })().catch(error => { console.error(error); process.exit(1); });
           '
           test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "node"
-          test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "67108864"
-          test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "67108864"
-          test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "250000000"
-          test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "64"
-          test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "32"
+          test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "50331648"
+          test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "50331648"
+          test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "100000000"
+          test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "32"
+          test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "16"
+          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
+          docker exec orbit-personal-cloud-test node -e '
+            const fs = require("node:fs");
+            if (!fs.existsSync("/usr/local/bin/node")) throw new Error("Node runtime missing");
+            if (fs.existsSync("/usr/local/lib/node_modules/npm") || fs.existsSync("/usr/local/bin/npm")) throw new Error("npm must not ship in the runtime image");
+            if (fs.existsSync("/usr/bin/cwebp")) throw new Error("image optimizer must not ship in the runtime image");
+            console.log("Minimal runtime verified: Node " + process.version + ", no npm or image build tools.");
+            const current = Number(fs.readFileSync("/sys/fs/cgroup/memory.current", "utf8"));
+            if (current > 40 * 1024 * 1024) throw new Error("Runtime memory use exceeded 40 MiB: " + current);
+            console.log("Memory after request burst: " + (current / 1024 / 1024).toFixed(2) + " MiB");
+          '
           test "$(docker inspect --format='{{.HostConfig.OomScoreAdj}}' orbit-personal-cloud-test)" = "500"
           docker stats --no-stream --format 'Low-resource sample after 40 requests: CPU={{.CPUPerc}} MEM={{.MemUsage}} PIDS={{.PIDs}}' orbit-personal-cloud-test
       - name: Validate Compose configuration
