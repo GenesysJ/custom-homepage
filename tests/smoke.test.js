@@ -115,7 +115,7 @@ test("static resources use revalidation while APIs are never cached", async () =
   assert.equal(wildcard.status, 304);
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { status: "ok", service: "orbit-nas-portal" });
+  assert.deepEqual(await health.json(), { status: "ok", service: "orbit-personal-cloud" });
 });
 
 test("HEAD requests return headers without a response body", async () => {
