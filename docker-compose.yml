@@ -12,6 +12,8 @@ services:
     environment:
       PORT: "10000"
       HOST: "0.0.0.0"
+    # The homepage never needs name resolution. Use a reserved, unreachable DNS sink.
+    dns: [192.0.2.1]
     # ORBIT is a lightweight personal dashboard with conservative local resource limits.
     cpu_shares: 16
     cpus: 0.05
@@ -36,4 +38,5 @@ services:
 networks:
   orbit-offline:
     driver: bridge
-    internal: true
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
