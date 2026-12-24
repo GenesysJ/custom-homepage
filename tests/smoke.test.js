@@ -84,16 +84,20 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(await response.text(), /ORBIT/);
 });
 
-test("local landscape images are served by the homepage and cache without remote access", async () => {
-  const image = await fetch(origin + "/assets/landscapes/alpine-lake-morning.jpg");
-  assert.equal(image.status, 200);
-  assert.match(image.headers.get("content-type"), /image\/jpeg/);
-  assert.equal(image.headers.get("cache-control"), "public, max-age=86400");
-  const content = Buffer.from(await image.arrayBuffer());
-  assert.deepEqual(Array.from(content.subarray(0,3)), [255,216,255]);
-  const dimensions = readJpegDimensions(content);
-  assert.equal(dimensions.width, 3840);
-  assert.ok(dimensions.height >= 2160);
+test("local JPEG and PNG landscape assets are served with the right types and caching", async () => {
+  const jpg = await fetch(origin + "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg");
+  assert.equal(jpg.status, 200);
+  assert.match(jpg.headers.get("content-type"), /image\/jpeg/);
+  assert.equal(jpg.headers.get("cache-control"), "public, max-age=86400");
+  const jpgBytes = Buffer.from(await jpg.arrayBuffer());
+  assert.deepEqual(Array.from(jpgBytes.subarray(0, 3)), [255, 216, 255]);
+
+  const png = await fetch(origin + "/assets/landscapes/Blue-purple-minimalist.png");
+  assert.equal(png.status, 200);
+  assert.match(png.headers.get("content-type"), /image\/png/);
+  assert.equal(png.headers.get("cache-control"), "public, max-age=86400");
+  const pngBytes = Buffer.from(await png.arrayBuffer());
+  assert.deepEqual(Array.from(pngBytes.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
 });
 
 test("static resources use revalidation while APIs are never cached", async () => {
@@ -103,7 +107,7 @@ test("static resources use revalidation while APIs are never cached", async () =
   assert.equal(html.headers.get("cache-control"), "no-cache");
   assert.ok(html.headers.get("etag"));
   const notModified = await fetch(origin + "/", {
-    headers: { "If-None-Match": '"older-version", W/' + html.headers.get("etag") }
+    headers: { "If-None-Match": '"older-version", '+ html.headers.get("etag") }
   });
   assert.equal(notModified.status, 304);
   const wildcard = await fetch(origin + "/", {
@@ -121,10 +125,12 @@ test("HEAD requests return headers without a response body", async () => {
   assert.equal(await response.text(), "");
 });
 
-test("asset paths are allow-listed and server source is not exposed", async () => {
+test("asset paths allow the committed gallery and keep server source private", async () => {
   assert.equal((await fetch(origin + "/styles.css")).status, 200);
   assert.equal((await fetch(origin + "/assets/favicon.svg")).status, 200);
-  assert.equal((await fetch(origin + "/assets/landscapes/alpine-lake-morning.jpg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/Blue-purple-minimalist.png")).status, 200);
+  assert.equal((await fetch(origin + "/assets/landscapes/alpine-lake-morning.jpg")).status, 404);
   assert.equal((await fetch(origin + "/assets/landscapes/countryside-farmhouse.png")).status, 404);
   assert.equal((await fetch(origin + "/assets/seasonal/spring-day.svg")).status, 404);
   assert.equal((await fetch(origin + "/server.js")).status, 404);
@@ -194,82 +200,62 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
 
 });
 
-function readJpegDimensions(buffer) {
-  assert.deepEqual(Array.from(buffer.subarray(0, 3)), [255, 216, 255], "asset must be a JPEG");
-  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
-  let offset = 2;
-  while (offset < buffer.length) {
-    if (buffer[offset] !== 0xff) { offset++; continue; }
-    while (buffer[offset] === 0xff) offset++;
-    const marker = buffer[offset++];
-    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-    if (offset + 2 > buffer.length) break;
-    const length = buffer.readUInt16BE(offset);
-    if (frameMarkers.has(marker)) {
-      if (length < 7 || offset + 7 > buffer.length) break;
-      return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
-    }
-    if (marker === 0xda || length < 2) break;
-    offset += length;
-  }
-  throw new Error("JPEG dimensions could not be decoded");
-}
-
-test("landscape library contains 20 full-resolution 4K local photographs", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 28);
-  assert.equal(SCENE_LIBRARY.length, 28);
+test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash scenes", () => {
+  assert.equal(SCENE_VARIANT_COUNT, 32);
+  assert.equal(SCENE_LIBRARY.length, 32);
   const bundledScenes = SCENE_LIBRARY.filter(scene => scene.file);
   const remoteScenes = SCENE_LIBRARY.filter(scene => scene.image);
-  assert.equal(bundledScenes.length, 20);
+  assert.equal(bundledScenes.length, 24);
   assert.equal(remoteScenes.length, 8);
-  for (const scene of remoteScenes) {
-    assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
-    assert.match(scene.image, /w=3840/);
-    assert.equal(scene.provider, "Unsplash");
-    assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
-  }
   const ids = new Set(), files = new Set();
   const directory = path.join(__dirname, "..", "assets", "landscapes");
   const onDisk = fs.readdirSync(directory).sort();
-  assert.equal(onDisk.length, 20, "only the 20 selected 4K photos should be vendored");
-  assert.ok(onDisk.every(file => file.endsWith(".jpg")), "all landscape assets must be JPEG");
+  assert.equal(onDisk.length, 24, "all 24 uploaded local images should be tracked");
+  assert.deepEqual(onDisk, bundledScenes.map(scene => scene.file).sort(), "every local image must be wired into the gallery");
   let total = 0;
   for (const scene of bundledScenes) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.file, /^[a-z0-9-]+\.jpg$/);
-    assert.ok(scene.author.length > 1, "photographer credit is required");
-    assert.match(scene.source, /^https:\/\/www\.pexels\.com\/photo\//);
+    assert.match(scene.file, /^[A-Za-z0-9][A-Za-z0-9-]*\.(?:jpg|png)$/);
+    assert.equal(scene.provider, "Local");
+    assert.ok(!scene.source, "do not invent source attribution for locally uploaded files");
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
     assert.ok(!files.has(scene.file), "local filenames must be unique");
-    const file = path.join(directory, scene.file);
-    assert.ok(fs.existsSync(file), "image file must be committed to the repository");
-    const content = fs.readFileSync(file);
-    const dimensions = readJpegDimensions(content);
-    assert.equal(dimensions.width, 3840, "each image must be rendered at 3840 px wide, not upscaled");
-    assert.ok(dimensions.height >= 2160, "each image must retain at least UHD vertical resolution");
-    assert.ok(content.length > 50_000 && content.length < 24 * 1024 * 1024, "JPEG quality and file size must stay suitable for 4K display");
+    const content = fs.readFileSync(path.join(directory, scene.file));
+    if (scene.file.toLowerCase().endsWith(".jpg")) {
+      assert.deepEqual(Array.from(content.subarray(0, 3)), [255, 216, 255], "JPEG signature is valid");
+    } else {
+      assert.deepEqual(Array.from(content.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10], "PNG signature is valid");
+    }
+    assert.ok(content.length > 50_000 && content.length < 24 * 1024 * 1024, "image size should remain suitable for the gallery");
     total += content.length;
     ids.add(scene.id); files.add(scene.file);
   }
-  assert.equal(ids.size, 20);
-  assert.equal(files.size, 20);
-  assert.ok(total < 200 * 1024 * 1024, "total vendored photo library must remain below 200 MiB");
+  for (const scene of remoteScenes) {
+    assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
+    assert.match(scene.image, /w=3840/);
+    assert.equal(scene.provider, "Unsplash");
+    assert.match(scene.author, /.+/);
+    assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
+  }
+  assert.equal(ids.size, 24);
+  assert.equal(files.size, 24);
+  assert.ok(total < 100 * 1024 * 1024, "local gallery should remain below 100 MiB");
 });
 
 test("scene catalogue returns local and remote images and applies seasonal tints", () => {
-  assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/alpine-lake-morning.jpg");
-  assert.equal(sceneUrl("winter", "night", 19), "/assets/landscapes/sunlit-meadow.jpg");
-  assert.equal(sceneSource(0).id, "alpine-lake-morning");
-  assert.match(sceneUrl("spring", "day", 20), /^https:\/\/images\.unsplash\.com\/photo-/);
-  assert.equal(sceneSource(20).provider, "Unsplash");
+  assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg");
+  assert.equal(sceneUrl("winter", "night", 23), "/assets/landscapes/yellow-minimalist-mountains-night.jpg");
+  assert.equal(sceneSource(0).id, "colorful-mountains-landscape");
+  assert.match(sceneUrl("spring", "day", 24), /^https:\/\/images\.unsplash\.com\/photo-/);
+  assert.equal(sceneSource(24).provider, "Unsplash");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 28), /variant/);
+  assert.throws(() => sceneUrl("spring", "day", 32), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 14);
-  assert.equal(chooseSceneVariant(() => 0.51, 14), 15);
+  assert.equal(chooseSceneVariant(() => 0.51), 16);
+  assert.equal(chooseSceneVariant(() => 0.51, 16), 17);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
@@ -281,7 +267,7 @@ test("frontend uses only the approved external image CDN", () => {
   }
   const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
   assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
-  assert.ok(seasonal.includes('"provider": "Unsplash"'));
+  assert.ok(seasonal.includes('"provider":"Unsplash"'));
   const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
   assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
 });

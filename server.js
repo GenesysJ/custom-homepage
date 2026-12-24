@@ -3,7 +3,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
 
 const ROOT = __dirname;
 const PUBLIC_FILES = new Map([
@@ -124,8 +123,10 @@ function createServer() {
       return;
     }
 
-    fs.readFile(absolutePath, (error, content) => {
-      if (error) {
+    // Stream assets instead of buffering entire image files in memory. This matters
+    // for the 4K PNG/JPEG gallery under the container's 64 MiB memory limit.
+    fs.stat(absolutePath, (error, stats) => {
+      if (error || !stats.isFile()) {
         response.writeHead(404, {
           "Cache-Control": "no-store",
           "Content-Type": "text/plain; charset=utf-8"
@@ -133,17 +134,14 @@ function createServer() {
         return;
       }
 
-      const etag = '"' + crypto.createHash("sha256").update(content).digest("base64url") + '"' ;
+      const etag = 'W/"' + stats.size.toString(16) + "-" + Math.trunc(stats.mtimeMs).toString(16) + '"';
       const cacheControl = isAsset ? "public, max-age=86400" : "no-cache";
-
       const ifNoneMatch = request.headers["if-none-match"];
-      const etagMatches = typeof ifNoneMatch === "string" && (
-        ifNoneMatch.trim() === "*" ||
-        ifNoneMatch.split(",").some(candidate => {
-          const tag = candidate.trim();
-          return tag === etag || tag === "W/" + etag;
-        })
-      );
+      const normalizedEtag = etag.replace(/^W\//, "");
+      const etagMatches = typeof ifNoneMatch === "string" && ifNoneMatch.split(",").some(candidate => {
+        const tag = candidate.trim();
+        return tag === "*" || tag.replace(/^W\//, "") === normalizedEtag;
+      });
 
       if (etagMatches) {
         response.writeHead(304, { "Cache-Control": cacheControl, ETag: etag });
@@ -154,11 +152,24 @@ function createServer() {
       response.writeHead(200, {
         "Cache-Control": cacheControl,
         "Content-Type": MIME_TYPES[path.extname(absolutePath)] || "application/octet-stream",
+        "Content-Length": stats.size,
         ETag: etag
       });
 
-      if (request.method === "HEAD") response.end();
-      else response.end(content);
+      if (request.method === "HEAD") {
+        response.end();
+        return;
+      }
+
+      const stream = fs.createReadStream(absolutePath);
+      stream.on("error", streamError => {
+        if (!response.headersSent) {
+          response.writeHead(404, { "Cache-Control": "no-store" }).end("Not found");
+        } else {
+          response.destroy(streamError);
+        }
+      });
+      stream.pipe(response);
     });
   });
 

@@ -44,7 +44,7 @@ const copy = {
     favoriteRemove:"Retirer des favoris", allCrumb:"Tous les services", favCrumb:"Favoris",
     mediaCrumb:"Média & musique", photosCrumb:"Photos", productivityCrumb:"Productivité",
     homeCrumb:"Maison connectée", securityCrumb:"Sécurité", infrastructureCrumb:"Infrastructure",
-    noUrl:"URL à vérifier", directLink:"Lien direct", photoCredit:"Photo",
+    noUrl:"URL à vérifier", directLink:"Lien direct", photoCredit:"Photo", localPhotoCredit:"fichier local · source/licence à vérifier",
     automatic:"AUTO", manual:"MANUEL", sceneAutoEnabled:"Changement automatique activé", sceneNext:"Scène suivante",
     scenePrevious:"Scène précédente", sceneAutomatic:"Revenir au décor automatique"
   },
@@ -75,7 +75,7 @@ const copy = {
     favoriteRemove:"Remove from favorites", allCrumb:"All services", favCrumb:"Favorites",
     mediaCrumb:"Media & music", photosCrumb:"Photos", productivityCrumb:"Productivity",
     homeCrumb:"Smart home", securityCrumb:"Security", infrastructureCrumb:"Infrastructure",
-    noUrl:"Check URL", directLink:"Direct link", photoCredit:"Photo",
+    noUrl:"Check URL", directLink:"Direct link", photoCredit:"Photo", localPhotoCredit:"local file · source/licence to verify",
     automatic:"AUTO", manual:"MANUAL", sceneAutoEnabled:"Automatic scene cycling is on", sceneNext:"Next scene",
     scenePrevious:"Previous scene", sceneAutomatic:"Return to automatic scenes"
   }
@@ -326,7 +326,7 @@ function applyScene(season, period, variant) {
         hero.dataset.fallbackUsed = "true";
         hero.removeAttribute("srcset");
         hero.removeAttribute("sizes");
-        hero.src = "/assets/landscapes/alpine-lake-morning.jpg";
+        hero.src = "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg";
         return;
       }
       panel.classList.add("scene-image-failed");
@@ -352,12 +352,25 @@ function applyScene(season, period, variant) {
   panel.style.setProperty("--scene-tint", seasonal.sceneTint(season, period));
 
   const source = seasonal.sceneSource(variant);
-  const provider = source.provider || "Pexels";
   const credit = $("#sceneCredit");
-  setText("#sceneCredit", t("photoCredit") + " : " + source.title + " — " + source.author + " · " + provider);
-  credit.href = source.source;
-  credit.title = source.title + " — " + source.author;
-  credit.setAttribute("aria-label", t("photoCredit") + " : " + source.title + " — " + source.author);
+  const hasVerifiedSource = typeof source.source === "string" && /^https:\/\//.test(source.source) && typeof source.author === "string";
+  const creditText = hasVerifiedSource
+    ? t("photoCredit") + " : " + source.title + " — " + source.author + " · " + source.provider
+    : t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
+  setText("#sceneCredit", creditText);
+  credit.title = creditText;
+  credit.setAttribute("aria-label", creditText);
+  if (hasVerifiedSource) {
+    credit.href = source.source;
+    credit.target = "_blank";
+    credit.rel = "noopener noreferrer";
+    credit.removeAttribute("aria-disabled");
+  } else {
+    credit.removeAttribute("href");
+    credit.removeAttribute("target");
+    credit.removeAttribute("rel");
+    credit.setAttribute("aria-disabled", "true");
+  }
   setText("#sceneIcon", sceneEmoji[period]);
   setText("#scenePeriod", sceneLabels[lang][period]);
   setText("#sceneSeason", sceneLabels[lang][season]);
