@@ -5,16 +5,19 @@ ORBIT est un petit portail Node.js sans framework. Il ne consulte pas les applic
 ## Utilisation
 
 - Les recherches, catégories, tris, favoris, préférences et traductions sont gérés côté navigateur.
-- Une seule image de paysage est utilisée à la fois dans la bannière.
-- Les **24 fichiers JPG/PNG locaux** sont servis depuis le conteneur ; les 8 scènes Unsplash sont chargées directement par le navigateur.
-- Les images locales sont transmises en flux avec `createReadStream`, sans lecture intégrale préalable en mémoire.
-- Les images Unsplash utilisent un `srcset` 1280 / 1920 / 3840 pour adapter la définition à l'écran.
-- En cas d'échec d'une image distante, ORBIT bascule sur une image locale existante.
-- Aucun appel périodique ni requête de statut n'est envoyé aux applications.
+- Une seule image de paysage est utilisée à la fois dans la bannière ; aucune galerie n'est préchargée.
+- Les 24 originaux JPG/PNG restent dans le dépôt, mais le build Docker les convertit en WebP (qualité 80, largeur maximale de 1 920 px).
+- L'image finale ne contient que les 24 WebP optimisés, avec un budget CI de 15 Mio pour la galerie et 2 Mio maximum par image.
+- Le serveur diffuse les fichiers en flux avec `createReadStream`, sans charger une image complète en mémoire.
+- Les 8 scènes Unsplash sont livrées en WebP, avec une largeur maximale demandée de 1 920 px et un `srcset` 960 / 1 280 / 1 920.
+- En cas d'échec d'une image distante, ORBIT bascule sur une image locale optimisée.
+- Aucun appel périodique ni requête de statut n'est envoyé aux applications. Le minuteur côté navigateur ne met à jour que l'heure et le libellé de bienvenue une fois par minute.
+
+Le lancement direct avec `npm start` continue de servir les originaux depuis le dépôt pour faciliter le développement. Le profil WebP est activé dans l'image Docker, sans conversion ni consommation CPU pendant l'exécution.
 
 ## Docker
 
-Le conteneur est volontairement limité à 0,25 vCPU, 64 Mio de mémoire et 32 processus dans Docker Compose. Il tourne en utilisateur non-root et utilise un système de fichiers en lecture seule. La diffusion en flux évite de mettre en mémoire les gros PNG/JPEG complets, même lorsque plusieurs visiteurs chargent la galerie.
+Le conteneur est limité à 0,25 vCPU, 64 Mio de mémoire sans swap, 32 processus et 32 connexions simultanées dans Docker Compose. Il tourne en utilisateur non-root et utilise un système de fichiers en lecture seule. La diffusion en flux et la conversion des images au moment du build évitent de charger ou de convertir des images lourdes pendant le fonctionnement.
 
 ```bash
 docker compose up -d --build
@@ -23,4 +26,4 @@ docker stats orbit-personal-cloud
 
 ## Image publiée
 
-GitHub Actions construit des images multiarchitecture `linux/amd64` et `linux/arm64` et publie le tag `latest` après la validation de la branche principale, ainsi que les tags versionnés `v*`. La construction embarque les 24 images locales et n'a pas besoin d'un volume persistant.
+GitHub Actions construit des images multiarchitecture `linux/amd64` et `linux/arm64` et publie le tag `latest` après validation de la branche principale, ainsi que les tags versionnés. La suite CI contrôle le type MIME, la taille et le nombre des fichiers WebP réellement présents dans le conteneur.
