@@ -2,57 +2,85 @@
 
 ORBIT est un tableau de bord personnel bilingue (français / anglais) pour ouvrir rapidement les applications auto-hébergées sur ton NAS, mini-PC ou serveur maison. Il est volontairement léger : HTML, CSS et JavaScript natifs, sans framework ni dépendances à installer.
 
-## Ce que contient le portail
+## Fonctionnalités
 
-- **13 raccourcis réels et configurables** : Jellyfin, Navidrome, Immich, Nextcloud, Paperless-ngx, Vikunja, Mealie, Home Assistant, Vaultwarden, Portainer, Grafana, Uptime Kuma et Syncthing.
+- 13 applications configurables : Jellyfin, Navidrome, Immich, Nextcloud, Paperless-ngx, Vikunja, Mealie, Home Assistant, Vaultwarden, Portainer, Grafana, Uptime Kuma et Syncthing.
 - Catégories, recherche instantanée, tri alphabétique et favoris mémorisés dans le navigateur.
 - Interface bilingue, thèmes sombre et clair, navigation mobile et raccourci clavier `Ctrl/⌘ + K`.
-- Une galerie de 28 paysages : 20 photographies locales haute résolution et 8 images Unsplash chargées à la demande, avec crédits et pages sources.
-- Aucun compte, mot de passe, secret, base de données, polling ou appel API vers les applications.
+- 28 paysages : 20 photographies locales haute résolution et 8 scènes Unsplash chargées à la demande, avec crédits et pages sources.
+- Pas de base de données, pas de polling des applications, pas d'API à configurer et pas de secret nécessaire.
 
 Les applications sont des raccourcis : ORBIT ne les installe pas, ne les héberge pas et ne vérifie pas leur disponibilité. Chaque application conserve son propre système d'authentification.
 
-## Configurer les URL
+## Déployer avec Docker Compose
 
-Ouvre `config.js` et adapte :
+Prérequis : Docker Engine avec le plugin Docker Compose.
+
+1. Clone le dépôt sur ton NAS ou ton serveur.
+2. Ouvre `config.js` et remplace `nas.local` par le nom DNS ou l'adresse IP de ton serveur.
+3. Vérifie les ports configurés pour tes applications.
+4. Lance :
+
+```bash
+docker compose up -d --build
+```
+
+Le portail est accessible sur [http://localhost:8088](http://localhost:8088) depuis le serveur lui-même. Par défaut, Docker publie le port uniquement sur `127.0.0.1`, ce qui évite d'exposer le tableau de bord directement au réseau.
+
+Pour autoriser l'accès depuis le LAN, configure une règle de pare-feu et démarre Compose avec une adresse de liaison adaptée :
+
+```bash
+ORBIT_BIND_ADDRESS=0.0.0.0 docker compose up -d --build
+```
+
+N'ouvre pas ce port directement sur Internet. Pour un accès distant, privilégie un VPN ou un reverse proxy HTTPS correctement authentifié.
+
+Commandes utiles :
+
+```bash
+docker compose logs -f
+docker compose ps
+docker compose restart
+docker compose down
+docker compose up -d --build
+```
+
+Le conteneur tourne en utilisateur non-root, avec système de fichiers en lecture seule, capacités Linux supprimées, limites CPU/mémoire/processus, et réseau Docker sans sortie Internet depuis le conteneur. Les images Unsplash sont chargées directement par le navigateur du visiteur ; en cas d'échec, la galerie utilise une photo locale.
+
+## Image Docker publiée (GHCR)
+
+Le workflow GitHub Actions publie automatiquement `ghcr.io/genesysj/custom-homepage:latest` après validation d'un push sur `main`. Les versions taguées `v*` publient également une image versionnée. Les images sont construites pour `linux/amd64` et `linux/arm64`, avec provenance et SBOM.
+
+Pour utiliser l'image publiée au lieu de construire localement :
+
+```bash
+docker pull ghcr.io/genesysj/custom-homepage:latest
+docker run -d \
+  --name orbit-personal-cloud \
+  --restart unless-stopped \
+  -p 127.0.0.1:8088:10000 \
+  ghcr.io/genesysj/custom-homepage:latest
+```
+
+Si le package GHCR est privé, connecte Docker à GitHub Container Registry avant le pull. Pour le premier lancement ou pour une installation sans accès au registre, utilise plutôt `docker compose up -d --build` depuis le dépôt.
+
+## Configurer les applications
+
+Le catalogue est centralisé dans `config.js`. Remplace :
 
 ```js
 nasHost: "nas.local"
 ```
 
-Remplace `nas.local` par le nom DNS ou l'adresse IP de ton serveur, puis ajuste les ports dans chaque entrée si ton installation utilise des valeurs différentes. Tu peux aussi mettre une URL de reverse proxy, par exemple `https://photos.mondomaine.fr`.
+par le nom DNS ou l'adresse IP réellement utilisé par tes appareils, puis ajuste les ports si ton installation diffère. Tu peux aussi remplacer l'URL d'une application par une adresse de reverse proxy, par exemple `https://photos.example.net`.
 
-Les ports présents dans le catalogue sont des **valeurs de départ courantes**, pas une détection automatique. Ils ne seront joignables que depuis un appareil qui peut atteindre ton réseau local ou ton VPN. Pour un accès distant, privilégie un VPN ou un reverse proxy HTTPS correctement authentifié.
+Les ports du catalogue sont des valeurs de départ courantes, pas une détection automatique. Ils ne seront joignables que depuis un appareil qui peut atteindre ton réseau local ou ton VPN. Les noms de services Docker comme `http://jellyfin:8096` ne sont généralement pas résolus par le navigateur du visiteur.
 
-N'inscris jamais de nom d'utilisateur, mot de passe, clé API, cookie ou jeton dans `config.js`. Ce fichier est envoyé au navigateur et ses URL sont donc visibles aux visiteurs du portail.
+**Sécurité :** `config.js` est envoyé au navigateur et ses URL sont donc visibles aux visiteurs du portail. N'y inscris jamais de nom d'utilisateur, mot de passe, clé API, cookie, jeton ou URL signée. ORBIT n'est ni un VPN, ni une passerelle, ni un reverse proxy, ni un SSO. Chaque application doit conserver ses propres mécanismes d'authentification.
 
-## Déployer sur Render (site statique)
-
-Le dépôt contient un Blueprint `render.yaml` qui publie le dossier `dist/` comme **Static Site**. Render sert alors uniquement les fichiers du portail via son CDN ; aucun serveur Node, conteneur Docker, worker ou processus d'application ne tourne pour ce site.
-
-1. Pousse la branche que tu souhaites publier sur GitHub.
-2. Dans Render, ouvre **New → Blueprint** ou **New → Static Site**.
-3. Connecte ce dépôt et choisis la branche à déployer.
-4. Si tu crées le site manuellement, utilise :
-   - Build command : `npm run build`
-   - Publish directory : `dist`
-5. Vérifie les paramètres, puis lance la publication.
-
-Le Blueprint configure également des en-têtes HTTP défensifs et les aperçus de pull request. La documentation Render décrit les Static Sites comme des frontends servis depuis un CDN global : [Static Sites](https://render.com/docs/static-sites) et [Blueprint Specification](https://render.com/docs/blueprint-spec).
-
-**Important sur le bannissement Render :** ce changement d'architecture ne contourne pas une suspension de compte ni une décision de modération. Il ne garantit pas que Render acceptera ton compte ou ton dépôt. Si tu reçois encore une suspension, conserve le message exact et contacte [support@render.com](mailto:support@render.com) ou le support Render ; ne masque pas l'usage réel et ne crée pas de compte de remplacement pour contourner la décision.
-
-Le tableau de bord statique est hébergé par Render, mais les liens vers tes applications pointent vers ton infrastructure. Le navigateur de l'utilisateur doit pouvoir résoudre et joindre ces adresses ; un service en `nas.local` ne devient pas accessible depuis Internet simplement parce que la page ORBIT est publiée.
-
-## Lancer en local
+## Développement et tests
 
 Prérequis : Node.js 22 ou plus récent.
-
-```bash
-npm run build
-```
-
-Le résultat est généré dans `dist/`. Pour l'aperçu avec le petit serveur local inclus :
 
 ```bash
 npm start
@@ -65,29 +93,21 @@ Pour lancer tous les contrôles :
 ```bash
 npm run check
 npm test
+docker compose config --quiet
+docker compose up -d --build
 ```
-
-Le déploiement Docker/Compose reste disponible pour héberger ORBIT toi-même sur ton serveur, indépendamment de Render.
-
-## Personnaliser le catalogue
-
-Le catalogue est centralisé dans `config.js`. Chaque service comporte un identifiant, un nom, une catégorie, une icône, une couleur d'accent, une URL et deux descriptions. Le schéma est validé par `npm run validate:services`.
-
-Les catégories disponibles sont `media`, `photos`, `productivity`, `home`, `security` et `infrastructure`. Consulte [SERVICES.md](SERVICES.md) pour le modèle d'une entrée et les précautions d'URL.
 
 ## Images et crédits
 
-Les 20 images Pexels conservées dans le dépôt sont livrées en JPEG 3 840 px de large. Les 8 nouvelles scènes Unsplash utilisent des URL d'images avec une largeur demandée de 3 840 px ; la définition finale dépend de la résolution source disponible. Les crédits et les pages sources sont répertoriés dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md).
+Les 20 images Pexels conservées dans le dépôt sont livrées en JPEG de 3 840 px de large. Les 8 nouvelles scènes Unsplash demandent une version optimisée allant jusqu'à 3 840 px ; la résolution finale dépend de la source originale. Chaque scène expose son crédit et un lien vers sa page source dans [LANDSCAPE_SOURCES.md](LANDSCAPE_SOURCES.md).
 
 - [Licence Pexels](https://www.pexels.com/license/)
 - [Licence Unsplash](https://unsplash.com/license)
 
-## Sécurité et limites
+## Documentation
 
-- Le portail n'est pas une passerelle, un VPN, un reverse proxy ni un gestionnaire d'identité.
-- Les cartes masquent seulement des URL ; elles ne protègent pas les applications.
-- Les URL du catalogue sont publiques pour toute personne pouvant charger la page.
-- Les applications doivent rester protégées par leur propre authentification.
-- Le navigateur doit avoir accès à l'hôte et au port de chaque service.
-
-Voir [SECURITY.md](SECURITY.md), [AUDIT.md](AUDIT.md) et [PERFORMANCE.md](PERFORMANCE.md).
+- [Catalogue des services](SERVICES.md)
+- [Sécurité et limites](SECURITY.md)
+- [Audit technique](AUDIT.md)
+- [Performances](PERFORMANCE.md)
+- [Sources des paysages](LANDSCAPE_SOURCES.md)
