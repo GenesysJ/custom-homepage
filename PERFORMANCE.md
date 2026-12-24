@@ -22,7 +22,7 @@ Aucune conversion, compression, requête Internet ou tâche de fond serveur n'a 
 
 ## Limites d'exécution
 
-Docker Compose limite ORBIT à **0,05 vCPU, 32 Mio de RAM sans swap, 8 processus et 16 connexions HTTP**. Nginx utilise un seul worker. Le conteneur tourne en UID non-root, en lecture seule, avec seulement 1 Mio de `tmpfs`, sans capacités Linux et avec `no-new-privileges`.
+Docker Compose limite ORBIT à **0,05 vCPU, 32 Mio de RAM sans swap, 8 processus et 16 connexions HTTP**. Nginx utilise un seul worker sous UID 10001, en lecture seule, avec seulement 1 Mio de `tmpfs`, sans capacité effective et avec `no-new-privileges`.
 
 ```bash
 docker compose up -d --build
