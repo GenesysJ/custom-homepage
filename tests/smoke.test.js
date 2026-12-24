@@ -310,7 +310,21 @@ test("Docker Compose blocks outbound NAT and external DNS", () => {
   assert.ok(compose.includes("orbit-offline:"));
   assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
   assert.ok(compose.includes("dns: [192.0.2.1]"));
-  assert.ok(compose.includes("internal: true"));
+  assert.ok(compose.includes('"127.0.0.1:8088:10000"'));
+  assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
+  assert.ok(compose.includes('com.docker.network.bridge.enable_icc: "false"'));
+  assert.ok(!compose.includes("ORBIT_BIND_ADDRESS"));
+  assert.ok(!compose.includes("internal: true"));
+  assert.ok(compose.includes("NET_ADMIN"));
+  assert.ok(compose.includes("SETUID"));
+  assert.ok(compose.includes("SETGID"));
+  const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
+  const entrypoint = fs.readFileSync(path.join(__dirname, "..", "docker", "orbit-entrypoint.sh"), "utf8");
+  assert.ok(dockerfile.includes("iproute2 su-exec"));
+  assert.ok(dockerfile.includes("orbit-entrypoint"));
+  assert.ok(entrypoint.includes("ip -4 route del default"));
+  assert.ok(entrypoint.includes("ip -6 route del default"));
+  assert.ok(entrypoint.includes("su-exec 10001:10001"));
 });
 
 
