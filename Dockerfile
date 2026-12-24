@@ -34,4 +34,4 @@ RUN nginx -t
 USER 10001:10001
 EXPOSE 10000
 HEALTHCHECK --interval=10m --timeout=2s --start-period=10s --retries=2 CMD wget -q -O /dev/null http://127.0.0.1:10000/api/health || exit 1
-CMD ["nginx","-g","daemon off;"]
+CMD ["nginx","-e","/dev/stderr","-g","daemon off;"]
