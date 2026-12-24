@@ -54,12 +54,6 @@ esac
 DOCKER
 chmod +x "$BIN_DIR/docker"
 
-cat > "$BIN_DIR/sleep" <<'SLEEP'
-#!/bin/sh
-exit 0
-SLEEP
-chmod +x "$BIN_DIR/sleep"
-
 run_update() {
   mode="$1"
   calls="$2"
