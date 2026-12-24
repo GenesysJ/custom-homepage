@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b17"><meta name="description" content="ORBIT — portail personnel pour les services de votre NAS.">
-<title>ORBIT — NAS Portal</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#080b17"><meta name="description" content="ORBIT — portail de démonstration avec cartes fictives, sans intégrations externes.">
+<title>ORBIT — Demo Portal</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css"><script src="/config.js"></script><script defer src="/seasonal.js"></script><script defer src="/app.js"></script>
 </head><body>
 <div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
 <div class="app-shell">
 <aside class="sidebar" id="sidebar">
-<a class="brand" href="#home" aria-label="ORBIT home"><span class="brand-mark"><i></i><b>✦</b></span><span class="brand-copy"><strong>ORBIT</strong><small>NAS COMMAND</small></span></a>
+<a class="brand" href="#home" aria-label="ORBIT home"><span class="brand-mark"><i></i><b>✦</b></span><span class="brand-copy"><strong>ORBIT</strong><small>DEMO PORTAL</small></span></a>
 <div class="sidebar-label" data-i18n="workspace">ESPACE</div>
 <nav class="side-nav" aria-label="Navigation principale">
 <button class="nav-link active" data-view="all"><span class="nav-ico">⌂</span><span data-i18n="navHome">Accueil</span></button>
 <button class="nav-link" data-view="favorites"><span class="nav-ico">☆</span><span data-i18n="navFavorites">Favoris</span><span class="nav-count" id="favCount">0</span></button>
 <button class="nav-link" data-view="media"><span class="nav-ico">▣</span><span data-i18n="navMedia">Média & photos</span></button>
+<button class="nav-link" data-view="productivity"><span class="nav-ico">✎</span><span data-i18n="navProductivity">Productivité</span></button>
 <button class="nav-link" data-view="automation"><span class="nav-ico">⌘</span><span data-i18n="navAutomation">Automatisation</span></button>
-<button class="nav-link" data-view="downloads"><span class="nav-ico">⇩</span><span data-i18n="navDownloads">Téléchargements</span></button>
 <button class="nav-link" data-view="security"><span class="nav-ico">◇</span><span data-i18n="navSecurity">Sécurité</span></button>
 </nav>
 <div class="sidebar-label spaced" data-i18n="management">GESTION</div>
@@ -50,6 +50,6 @@
 <section class="section-block" id="servicesSection"><div class="section-heading"><div><small data-i18n="catalogEyebrow">VOTRE ÉCOSYSTÈME</small><h3 id="servicesHeading">Tous vos services</h3><p id="servicesSubtitle" data-i18n="serviceSubtitle">Un accès direct à vos applications personnelles.</p></div><span id="servicesCount">0</span></div>
 <div class="service-grid" id="serviceGrid" aria-live="polite"></div><div class="empty-state" id="emptyState" hidden><strong data-i18n="emptyTitle">Aucun service trouvé</strong><p data-i18n="emptyText">Essayez un autre mot-clé ou changez de catégorie.</p></div></section>
 <section class="admin-callout" id="adminCallout" hidden><strong data-i18n="adminCalloutTitle">Espace réservé aux administrateurs</strong><p data-i18n="adminCalloutText">Les outils de gestion sont masqués pour cette session.</p></section>
-<footer class="footer"><strong>ORBIT <small>NAS COMMAND</small></strong><span data-i18n="footerText">Conçu pour votre cloud privé.</span><span><i class="live-dot"></i> <span data-i18n="footerSecure">Accès configurés dans votre infrastructure</span></span></footer>
+<footer class="footer"><strong>ORBIT <small>DEMO PORTAL</small></strong><span data-i18n="footerText">Conçu pour votre cloud privé.</span><span><i class="live-dot"></i> <span data-i18n="footerSecure">Accès configurés dans votre infrastructure</span></span></footer>
 </main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body></html>

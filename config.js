@@ -1,10 +1,9 @@
 /*
- * ORBIT service catalogue
- * Add, edit or remove application cards in this file.
- * Never put passwords, API keys, access tokens or signed URLs here.
+ * ORBIT demo catalogue
+ * Cards marked demo are fictional and intentionally have no destination URL.
  */
 window.ORBIT_CONFIG = {
-  serviceCatalogVersion: 1,
+  serviceCatalogVersion: 2,
   // Hostname or IP only: no scheme, port, path or credentials.
   nasHost: "nas.local",
   seasonalBackgrounds: {
@@ -12,208 +11,161 @@ window.ORBIT_CONFIG = {
     hemisphere: "north"
   },
   services: [
-    // MEDIA — applications intended for everyday household use.
+    // Toutes les cartes sont fictives : aucune URL ni intégration externe.
     {
-      id: "jellyfin",
-      name: "Jellyfin",
-      category: "media",
-      icon: "▶",
-      accent: "#8b7bff",
-      url: "http://{NAS_HOST}:8096",
-      roles: ["user", "admin"],
-      description: {
-        fr: "Films, séries et musique",
-        en: "Movies, series and music"
-      }
-    },
-    {
-      id: "immich",
-      name: "Immich",
+      id: "pixel-harbor",
+      name: "Pixel Harbor",
       category: "media",
       icon: "✿",
       accent: "#4fc9bd",
-      url: "http://{NAS_HOST}:2283",
+      demo: true,
       roles: ["user", "admin"],
       description: {
-        fr: "Photos et vidéos personnelles",
-        en: "Personal photos and videos"
+        fr: "Galerie photo de démonstration — non connectée",
+        en: "Photo gallery demo — not connected"
       }
     },
     {
-      id: "jellyseerr",
-      name: "Jellyseerr",
+      id: "echo-albums",
+      name: "Echo Albums",
       category: "media",
-      icon: "◉",
-      accent: "#a78bfa",
-      url: "http://{NAS_HOST}:5055",
+      icon: "▧",
+      accent: "#8b7bff",
+      demo: true,
       roles: ["user", "admin"],
       description: {
-        fr: "Demandes de films et séries",
-        en: "Movie and TV requests"
+        fr: "Albums et souvenirs fictifs",
+        en: "Fictional albums and memories"
       }
     },
     {
-      id: "bazarr",
-      name: "Bazarr",
-      category: "media",
-      icon: "B",
-      accent: "#7bd3be",
-      url: "http://{NAS_HOST}:6767",
-      roles: ["admin"],
+      id: "nimbus-desk",
+      name: "Nimbus Desk",
+      category: "productivity",
+      icon: "☁",
+      accent: "#5b9df5",
+      demo: true,
+      roles: ["user", "admin"],
       description: {
-        fr: "Sous-titres de vos médias",
-        en: "Media subtitles"
+        fr: "Espace de travail de démonstration",
+        en: "Demo workspace"
       }
     },
-
-    // DOWNLOADS — download clients and library automation.
     {
-      id: "radarr",
-      name: "Radarr",
-      category: "downloads",
-      icon: "R",
-      accent: "#f5c451",
-      url: "http://{NAS_HOST}:7878",
-      roles: ["admin"],
+      id: "atlas-notes",
+      name: "Atlas Notes",
+      category: "productivity",
+      icon: "✎",
+      accent: "#e5b65d",
+      demo: true,
+      roles: ["user", "admin"],
       description: {
-        fr: "Gestion automatisée des films",
-        en: "Automated movie management"
+        fr: "Notes fictives et idées à organiser",
+        en: "Fictional notes and ideas to organize"
       }
     },
     {
-      id: "sonarr",
-      name: "Sonarr",
-      category: "downloads",
-      icon: "S",
+      id: "papertrail-docs",
+      name: "Papertrail Docs",
+      category: "productivity",
+      icon: "▤",
       accent: "#65b9f4",
-      url: "http://{NAS_HOST}:8989",
-      roles: ["admin"],
+      demo: true,
+      roles: ["user", "admin"],
       description: {
-        fr: "Gestion automatisée des séries",
-        en: "Automated series management"
+        fr: "Aperçu d'un espace documentaire",
+        en: "Document workspace preview"
       }
     },
     {
-      id: "prowlarr",
-      name: "Prowlarr",
-      category: "downloads",
-      icon: "P",
-      accent: "#f39b55",
-      url: "http://{NAS_HOST}:9696",
-      roles: ["admin"],
+      id: "daylight-calendar",
+      name: "Daylight Calendar",
+      category: "productivity",
+      icon: "▦",
+      accent: "#f39b75",
+      demo: true,
+      roles: ["user", "admin"],
       description: {
-        fr: "Indexeurs et recherche",
-        en: "Indexer and search management"
+        fr: "Calendrier fictif sans événements réels",
+        en: "Fictional calendar with no real events"
       }
     },
     {
-      id: "qbittorrent",
-      name: "qBittorrent",
-      category: "downloads",
-      icon: "⇩",
-      accent: "#4db2df",
-      url: "http://{NAS_HOST}:8080",
-      roles: ["admin"],
-      description: {
-        fr: "Client de téléchargement",
-        en: "Download client"
-      }
-    },
-
-    // AUTOMATION — background tools; admin links by default.
-    {
-      id: "tdarr",
-      name: "Tdarr",
-      category: "automation",
-      icon: "T",
-      accent: "#c084fc",
-      url: "http://{NAS_HOST}:8265",
-      roles: ["admin"],
-      description: {
-        fr: "Optimisation des médias",
-        en: "Media optimization"
-      }
-    },
-    {
-      id: "maintainerr",
-      name: "Maintainerr",
+      id: "flowpilot",
+      name: "FlowPilot",
       category: "automation",
       icon: "⌁",
-      accent: "#9aa9f7",
-      url: "http://{NAS_HOST}:6246",
+      accent: "#c084fc",
+      demo: true,
       roles: ["admin"],
       description: {
-        fr: "Entretien de la bibliothèque",
-        en: "Library maintenance"
+        fr: "Maquette de flux automatisés",
+        en: "Automated workflow mockup"
       }
     },
-
-    // SECURITY — sensitive apps; expose only to people who need them.
     {
-      id: "vaultwarden",
-      name: "Vaultwarden",
+      id: "task-garden",
+      name: "Task Garden",
+      category: "automation",
+      icon: "✧",
+      accent: "#75c69d",
+      demo: true,
+      roles: ["admin"],
+      description: {
+        fr: "Exemple fictif de tâches planifiées",
+        en: "Fictional scheduled tasks example"
+      }
+    },
+    {
+      id: "privacy-center",
+      name: "Privacy Center",
       category: "security",
       icon: "◇",
       accent: "#6ca8ff",
-      url: "https://vault.example.local",
+      demo: true,
       roles: ["user", "admin"],
       description: {
-        fr: "Gestionnaire de mots de passe",
-        en: "Password manager"
+        fr: "Aperçu des réglages de confidentialité",
+        en: "Privacy settings preview"
       }
     },
-
-    // INFRASTRUCTURE — administration and monitoring.
     {
-      id: "syncthing",
-      name: "Syncthing",
-      category: "infrastructure",
-      icon: "⇄",
-      accent: "#71c8d1",
-      url: "http://{NAS_HOST}:8384",
+      id: "sentinel-watch",
+      name: "Sentinel Watch",
+      category: "security",
+      icon: "◉",
+      accent: "#7bd3be",
+      demo: true,
       roles: ["admin"],
       description: {
-        fr: "Synchronisation de fichiers",
-        en: "File synchronization"
+        fr: "Écran fictif de suivi de sécurité",
+        en: "Fictional security overview"
       }
     },
     {
-      id: "portainer",
-      name: "Portainer",
-      category: "infrastructure",
-      icon: "▦",
-      accent: "#5a9df0",
-      url: "https://portainer.example.local",
-      roles: ["admin"],
-      description: {
-        fr: "Gestion des conteneurs",
-        en: "Container management"
-      }
-    },
-    {
-      id: "grafana",
-      name: "Grafana",
+      id: "pulse-metrics",
+      name: "Pulse Metrics",
       category: "infrastructure",
       icon: "◔",
       accent: "#e9a15b",
-      url: "http://{NAS_HOST}:3000",
+      demo: true,
       roles: ["admin"],
       description: {
-        fr: "Tableaux de bord et métriques",
-        en: "Dashboards and metrics"
+        fr: "Tableau de métriques simulées",
+        en: "Simulated metrics dashboard"
       }
     },
     {
-      id: "nas-admin",
-      name: "Administration NAS",
+      id: "cloud-console",
+      name: "Cloud Console",
       category: "infrastructure",
       icon: "⌘",
       accent: "#c5a4ff",
-      url: "https://nas.example.local",
+      demo: true,
       roles: ["admin"],
       description: {
-        fr: "Console d'administration NAS",
-        en: "NAS administration console"
+        fr: "Console d'infrastructure fictive",
+        en: "Fictional infrastructure console"
       }
     }
   ]

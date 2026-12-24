@@ -2,7 +2,7 @@
   "name": "orbit-nas-portal",
   "version": "1.0.0",
   "private": true,
-  "description": "A polished bilingual seasonal homepage for a personal NAS.",
+  "description": "A bilingual demo portal with fictional service cards.",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",

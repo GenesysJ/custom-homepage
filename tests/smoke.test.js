@@ -183,8 +183,9 @@ test("non-read methods are rejected", async () => {
 test("service catalogue follows the documented schema", () => {
   const config = readCatalog();
   assert.deepEqual(validateCatalog(config), []);
-  assert.equal(config.serviceCatalogVersion, 1);
+  assert.equal(config.serviceCatalogVersion, 2);
   assert.ok(config.services.length >= 10);
+  assert.ok(config.services.every(service => service.demo === true && !("url" in service)));
   assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
 });
 
@@ -197,10 +198,12 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(duplicate).some(error => error.includes("duplicated")));
 
   const credentials = clone();
+  credentials.services[0].demo = false;
   credentials.services[0].url = "https://user:password@example.com";
   assert.ok(validateCatalog(credentials).some(error => error.includes("embedded credentials")));
 
   const tokenUrl = clone();
+  tokenUrl.services[0].demo = false;
   tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
   assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
 
@@ -209,12 +212,21 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
 
   const invalidId = clone();
-  invalidId.services[0].id = "Jelly fin";
+  invalidId.services[0].id = "Invalid Slug!";
   assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
 
   const apiKeyAlias = clone();
+  apiKeyAlias.services[0].demo = false;
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
+
+  const demoWithUrl = clone();
+  demoWithUrl.services[0].url = "https://example.invalid";
+  assert.ok(validateCatalog(demoWithUrl).some(error => error.includes("omitted for demo cards")));
+
+  const connectedWithoutUrl = clone();
+  connectedWithoutUrl.services[0].demo = false;
+  assert.ok(validateCatalog(connectedWithoutUrl).some(error => error.includes("absolute HTTP(S) URL")));
 });
 
 function readJpegDimensions(buffer) {
