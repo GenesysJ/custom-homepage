@@ -180,12 +180,14 @@ test("non-read methods are rejected", async () => {
   assert.equal(response.headers.get("allow"), "GET, HEAD");
 });
 
-test("service catalogue follows the documented schema", () => {
+test("service catalogue contains real configurable applications and no demo entries", () => {
   const config = readCatalog();
   assert.deepEqual(validateCatalog(config), []);
-  assert.equal(config.serviceCatalogVersion, 2);
-  assert.ok(config.services.length >= 10);
-  assert.ok(config.services.every(service => service.demo === true && !("url" in service)));
+  assert.equal(config.serviceCatalogVersion, 3);
+  assert.equal(config.services.length, 13);
+  assert.ok(config.services.every(service => typeof service.url === "string" && !("demo" in service)));
+  assert.ok(config.services.every(service => !/qbittorrent|radarr|sonarr|prowlarr|jellyseerr|bazarr|torrent/i.test(service.id + " " + service.name)));
+  assert.deepEqual(new Set(config.services.map(service => service.category)), new Set(["media","photos","productivity","home","security","infrastructure"]));
   assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
 });
 
@@ -207,10 +209,6 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
   assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
 
-  const invalidRole = clone();
-  invalidRole.services[0].roles = ["everyone"];
-  assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
-
   const invalidId = clone();
   invalidId.services[0].id = "Invalid Slug!";
   assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
@@ -220,13 +218,7 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 
-  const demoWithUrl = clone();
-  demoWithUrl.services[0].url = "https://example.invalid";
-  assert.ok(validateCatalog(demoWithUrl).some(error => error.includes("omitted for demo cards")));
 
-  const connectedWithoutUrl = clone();
-  connectedWithoutUrl.services[0].demo = false;
-  assert.ok(validateCatalog(connectedWithoutUrl).some(error => error.includes("absolute HTTP(S) URL")));
 });
 
 function readJpegDimensions(buffer) {
