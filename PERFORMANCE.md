@@ -30,3 +30,11 @@ docker stats orbit-personal-cloud
 ```
 
 La CI démarre le conteneur sous ces mêmes limites, vérifie le health check, sert les images WebP, effectue un petit burst de requêtes parallèles, contrôle la mémoire réelle et confirme l'absence d'accès réseau sortant.
+
+## Mises à jour
+
+L'image Docker Compose utilise `latest` par défaut. Le script `scripts/update-orbit.sh` peut être planifié une fois par nuit sur l'hôte Docker (par exemple à 4 h). Il ne lance aucun service supplémentaire : il s'exécute puis se termine.
+
+Avant de récupérer `latest`, il conserve l'image courante sous le tag local `rollback`. Après redémarrage, il interroge une fois l'endpoint HTTP local ; si celui-ci ne répond pas dans le délai configuré, le script réapplique l'image précédente. Une mise à jour sans changement n'entraîne pas de recréation du conteneur.
+
+Le téléchargement GHCR est réalisé par le démon Docker de l'hôte. Cette opération ne donne aucun accès Internet au conteneur ORBIT et ne modifie pas ses plafonds CPU/RAM. La configuration Compose de travail doit rester à jour séparément si elle évolue ; le script met à jour l'image, pas le clone Git.
