@@ -31,6 +31,21 @@ function getListenHost(env = process.env) {
   return configured || "127.0.0.1";
 }
 
+function getAssetPath(assetPath, useWebp = process.env.ORBIT_WEBP_ASSETS === "1") {
+  if (
+    typeof assetPath !== "string" ||
+    !/^[a-z0-9][a-z0-9/_-]*\\.(?:svg|webp|png|jpg|jpeg)$/i.test(assetPath) ||
+    assetPath.split("/").includes("..")
+  ) {
+    return null;
+  }
+
+  const servedPath = useWebp
+    ? assetPath.replace(/\\.(?:png|jpe?g)$/i, ".webp")
+    : assetPath;
+  return path.join("assets", servedPath);
+}
+
 function applySecurityHeaders(response) {
   const headers = {
     "Content-Security-Policy": [
@@ -100,13 +115,8 @@ function createServer() {
 
     if (isAsset) {
       const assetPath = url.pathname.slice("/assets/".length);
-      // Only serve simple local asset paths; encoded separators and traversal are rejected.
-      if (
-        /^[a-z0-9][a-z0-9/_-]*\.(?:svg|webp|png|jpg|jpeg)$/i.test(assetPath) &&
-        !assetPath.split("/").includes("..")
-      ) {
-        relativePath = path.join("assets", assetPath);
-      }
+      // Docker maps source JPG/PNG names to their optimized WebP build artifacts.
+      relativePath = getAssetPath(assetPath);
     }
 
     if (!relativePath) {
@@ -179,7 +189,7 @@ function createServer() {
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 32;
   server.maxRequestsPerSocket = 100;
-  server.maxConnections = 64;
+  server.maxConnections = 32;
 
   return server;
 }
@@ -198,4 +208,4 @@ if (require.main === module) {
   process.on("SIGINT", stop);
 }
 
-module.exports = { createServer, getListenHost };
+module.exports = { createServer, getListenHost, getAssetPath };
