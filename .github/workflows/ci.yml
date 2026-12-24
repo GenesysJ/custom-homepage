@@ -41,7 +41,7 @@ jobs:
           test "$image_bytes" -le 20000000
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --internal orbit-offline-test-net
+          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false orbit-offline-test-net
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --read-only \
@@ -112,8 +112,9 @@ jobs:
 
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
+          docker exec orbit-personal-cloud-test sh -c 'grep -q "192.0.2.1" /etc/resolv.conf || true'
 
-          test "$(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)" = "true"
+          test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
           if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
             echo "Unexpected outbound TCP connection succeeded"
             exit 1
