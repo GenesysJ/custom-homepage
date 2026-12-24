@@ -1,10 +1,10 @@
-# Galerie ORBIT — 32 paysages
+# Galerie ORBIT — 24 paysages locaux, hors ligne
 
-La galerie contient **24 fichiers locaux** au format JPG ou PNG et **8 photographies Unsplash** chargées à la demande. Les 24 fichiers source locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Ils restent conservés dans le dépôt. Pendant le build Docker, ils sont convertis en WebP (qualité 80, largeur maximale de 1 920 px) ; seuls ces rendus optimisés sont copiés dans l'image finale. En lancement direct avec `npm start`, les originaux restent servis.
+La galerie contient **24 fichiers locaux** au format JPG ou PNG. Aucun visuel distant ni CDN n'est utilisé. Les 24 fichiers source locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Ils restent conservés dans le dépôt. Pendant le build Docker, ils sont convertis en WebP (qualité 80, largeur maximale de 1 920 px) ; seuls ces rendus optimisés sont copiés dans l'image finale. En lancement direct avec `npm start`, le serveur de développement Node sert les originaux. En production, Nginx réécrit les anciennes URLs JPG/PNG vers les fichiers WebP.
 
 ## Images locales ajoutées au dépôt
 
-Les fichiers source suivants sont référencés dans `seasonal.js`. Docker les convertit avant de les inclure dans l'image finale :
+Les fichiers source suivants sont référencés dans `seasonal.js`. Le build Docker les convertit avant que Nginx ne les serve depuis l'image finale :
 
 | Fichier | Format |
 | --- | --- |
@@ -39,23 +39,10 @@ Les 24 fichiers ont été ajoutés par dépôt direct et **aucune source, licenc
 
 Certains noms évoquent des univers de jeux vidéo connus. Cela ne permet pas de conclure que les visuels sont libres de droits. Si tu as les URL sources ou les licences de ces fichiers, ajoute-les ici et associe-les aux entrées correspondantes dans `seasonal.js`. Les crédits de la galerie indiquent volontairement « fichier local — source/licence à vérifier » tant que cette information manque.
 
-## Huit scènes distantes — Unsplash
+## Fonctionnement hors ligne
 
-Ces huit photographies sont référencées dans `seasonal.js`. Le navigateur charge une version WebP avec une largeur maximale demandée de 1 920 px ; la résolution effectivement livrée dépend du fichier source.
-
-| Scène | Photographe | Source |
-| --- | --- | --- |
-| Lac alpin du Gosausee | Daniel J. Schwarz | [Unsplash](https://unsplash.com/photos/alpine-lake-surrounded-by-forests-and-mountains-hk_EGGNprdU) |
-| Cascade et lac du Kaunertal | Patrick Mueller | [Unsplash](https://unsplash.com/photos/a-waterfall-flowing-into-a-lake-surrounded-by-trees-Igeq8rUfjsY) |
-| Lac alpin au creux de la vallée | Jan Jobczyk | [Unsplash](https://unsplash.com/photos/alpine-lake-in-mountain-valley-SB0pcLnpklU) |
-| Lac du Glacier National Park | Zihao Wang | [Unsplash](https://unsplash.com/photos/a-majestic-mountain-peak-overlooks-a-serene-alpine-lake-Flkv4kpZT6A) |
-| Reflets alpins du Geroldsee | Daniel Seßler | [Unsplash](https://unsplash.com/photos/lake-below-jagged-mountain-peaks-1rNillZrlZk) |
-| Cascade de la forêt de Banff | Ryan Stone | [Unsplash](https://unsplash.com/photos/landscape-photography-of-mountain-and-forest-3-Pf245rtFc) |
-| Lac alpin du Fornogletscher | Christopher Politano | [Unsplash](https://unsplash.com/photos/alpine-lake-reflecting-green-mountains-mseV4ldbf_k) |
-| Reflets des sommets alpins | Michael Halladay | [Unsplash](https://unsplash.com/photos/alpine-lake-reflecting-rocky-mountains-and-evergreen-forests-hlTrJWGT1mU) |
-
-Unsplash publie ces images sous sa [licence Unsplash](https://unsplash.com/license). Les liens d'attribution sont conservés dans le catalogue et affichés dans la galerie.
+ORBIT choisit exclusivement une image du dossier local. La CSP n'autorise que `self` pour les images et les connexions ; le conteneur Docker utilise un réseau `internal: true` sans sortie Internet.
 
 ## Contrôles automatisés
 
-La suite de tests vérifie que les 24 fichiers du dossier sont bien référencés, que les signatures JPEG/PNG correspondent à leur extension et que les 8 scènes distantes conservent leurs crédits et leurs URLs Unsplash. La CI contrôle les 24 WebP dans l'image finale, leur budget total, et vérifie que les anciennes URL JPG/PNG sont servies avec le bon type MIME WebP dans Docker.
+La suite de tests vérifie que les 24 fichiers du dossier sont bien référencés, que les signatures JPEG/PNG correspondent à leur extension et qu'aucune scène distante n'est déclarée. La CI contrôle les 24 WebP dans l'image finale, leur budget total, et vérifie que les anciennes URL JPG/PNG sont servies avec le bon type MIME WebP dans Docker.

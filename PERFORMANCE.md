@@ -1,29 +1,32 @@
-# ORBIT — performances
+# ORBIT — performances et isolation
 
-ORBIT est un petit portail Node.js sans framework. Il ne consulte pas les applications en arrière-plan et ne fait aucun polling.
+ORBIT est un portail statique servi par Nginx. Aucun runtime Node, aucune base de données, aucune tâche périodique et aucun polling des applications ne sont nécessaires en production.
 
-## Utilisation
+## Zéro accès Internet
 
-- Les recherches, catégories, tris, favoris, préférences et traductions sont gérés côté navigateur.
-- Une seule image de paysage est utilisée à la fois dans la bannière ; aucune galerie n'est préchargée.
-- Les 24 originaux JPG/PNG restent dans le dépôt, mais le build Docker les convertit en WebP (qualité 80, largeur maximale de 1 920 px).
-- L'image finale ne contient que les 24 WebP optimisés, avec un budget CI de 15 Mio pour la galerie et 2 Mio maximum par image.
-- Le serveur diffuse les fichiers en flux avec `createReadStream`, sans charger une image complète en mémoire.
-- Les 8 scènes Unsplash sont livrées en WebP, avec une largeur maximale demandée de 1 920 px et un `srcset` 960 / 1 280 / 1 920.
-- En cas d'échec d'une image distante, ORBIT bascule sur une image locale optimisée.
-- Aucun appel périodique ni requête de statut n'est envoyé aux applications. Le minuteur côté navigateur ne met à jour que l'heure et le libellé de bienvenue une fois par minute.
+- Les 24 paysages sont locaux ; aucun CDN, Unsplash, Google Fonts ou autre hôte externe n'est utilisé.
+- La CSP limite images et connexions à `'self'`.
+- Le bridge Docker désactive le NAT sortant (`enable_ip_masquerade=false`) et un DNS sinkhole `192.0.2.1` (adresse réservée non routable) empêche la résolution externe. Le port publié reste disponible en entrée depuis l'hôte.
+- Le port publié reste accessible depuis l'hôte (et depuis le LAN uniquement si tu changes explicitement l'adresse de bind). L'isolation concerne les connexions sortantes du conteneur.
+- La CI vérifie l'absence de ressources distantes, que le port publié fonctionne, que le bridge ne fait pas de NAT sortant et que les requêtes TCP/DNS externes échouent.
 
-Le lancement direct avec `npm start` continue de servir les originaux depuis le dépôt pour faciliter le développement. Le profil WebP est activé dans l'image Docker, sans conversion ni consommation CPU pendant l'exécution.
+## Images et taille de l'image Docker
 
-## Docker
+- Une seule image de paysage est chargée à la fois.
+- Les 24 originaux JPG/PNG restent dans le dépôt et sont convertis en WebP pendant le build (qualité 80, largeur maximale de 1 920 px).
+- L'image finale ne contient que les 24 WebP : la galerie mesurée lors de la CI doit rester sous 15 Mio, sans fichier supérieur à 2 Mio.
+- Le runtime est construit sur Alpine minimal et ne contient que Nginx, sa configuration, les fichiers statiques et les WebP. Aucun Node, npm ou outil de conversion n'est livré.
+- Le budget CI de l'image Docker compressée est de 20 MB.
 
-Le conteneur est limité à 0,25 vCPU, 64 Mio de mémoire sans swap, 32 processus et 32 connexions simultanées dans Docker Compose. Il tourne en utilisateur non-root et utilise un système de fichiers en lecture seule. La diffusion en flux et la conversion des images au moment du build évitent de charger ou de convertir des images lourdes pendant le fonctionnement.
+Aucune conversion, compression, requête Internet ou tâche de fond n'a lieu pendant le fonctionnement.
+
+## Limites d'exécution
+
+Docker Compose limite ORBIT à **0,05 vCPU, 32 Mio de RAM sans swap, 8 processus et 16 connexions HTTP**. Nginx utilise un seul worker. Le conteneur tourne en UID non-root, en lecture seule, avec seulement 1 Mio de `tmpfs`, sans capacités Linux et avec `no-new-privileges`.
 
 ```bash
 docker compose up -d --build
 docker stats orbit-personal-cloud
 ```
 
-## Image publiée
-
-GitHub Actions construit des images multiarchitecture `linux/amd64` et `linux/arm64` et publie le tag `latest` après validation de la branche principale, ainsi que les tags versionnés. La suite CI contrôle le type MIME, la taille et le nombre des fichiers WebP réellement présents dans le conteneur.
+La CI démarre le conteneur sous ces mêmes limites, vérifie le health check, sert les images WebP, effectue un petit burst de requêtes parallèles, contrôle la mémoire réelle et confirme l'absence d'accès réseau sortant.
