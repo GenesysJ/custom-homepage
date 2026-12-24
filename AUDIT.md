@@ -3,18 +3,18 @@
 ## Architecture
 
 - Frontend HTML/CSS/JavaScript natif, sans framework ni dépendance npm.
-- Serveur Node.js minimal pour servir les fichiers locaux, appliquer les en-têtes HTTP défensifs et exposer le health check.
+- Nginx statique en production pour servir les fichiers locaux, appliquer les en-têtes HTTP défensifs et exposer le health check ; Node n'est conservé que pour le développement et les tests.
 - Catalogue de 13 applications auto-hébergées configurables dans `config.js`.
 - Recherche, catégories, tri, favoris et préférences gérés côté navigateur.
 - Aucun polling d'état, aucun appel API vers les applications, aucune base de données.
 - Galerie de **24 paysages locaux seulement** : 24 fichiers source JPG/PNG convertis en WebP à la construction ; aucune ressource distante.
-- Les images locales sont diffusées en streaming pour éviter de les charger entièrement en mémoire, notamment sous la limite mémoire Docker de 48 Mio.
+- Nginx diffuse les images WebP statiques sans processus JavaScript serveur ni traitement d'image au runtime.
 
 ## Docker
 
-- Image Node Alpine, utilisateur non-root.
+- Image Alpine avec Nginx uniquement, utilisateur non-root.
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
-- Limites CPU (0,10 vCPU), mémoire (48 Mio sans swap), processus (16), connexions (16) et logs.
+- Limites CPU (0,05 vCPU), mémoire (32 Mio sans swap), processus (8), connexions Nginx (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
 - Réseau bridge Docker `internal: true` : aucun accès sortant ni route vers Internet. Le port publié reste accessible en entrée.
 - Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
