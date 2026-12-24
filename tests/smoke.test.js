@@ -99,10 +99,14 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /worker-src 'none'/);
   assert.match(csp, /img-src 'self'(?:;|$)/);
   assert.ok(csp.includes("connect-src 'self'"));
+  assert.ok(csp.includes("style-src 'self'"));
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
   assert.doesNotMatch(csp, /https?:\/\//);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
+  const frontend = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  assert.doesNotMatch(frontend, /\.style(?:\.setProperty|\.cssText)/);
 });
 
 test("local JPEG and PNG landscape assets are served with the right types and caching", async () => {
@@ -306,7 +310,7 @@ test("Docker Compose blocks outbound NAT and external DNS", () => {
   assert.ok(compose.includes("orbit-offline:"));
   assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
   assert.ok(compose.includes("dns: [192.0.2.1]"));
-  assert.ok(!compose.includes("internal: true"));
+  assert.ok(compose.includes("internal: true"));
 });
 
 
