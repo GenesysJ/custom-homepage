@@ -1,10 +1,10 @@
 # Galerie ORBIT — 24 paysages locaux, hors ligne
 
-La galerie contient **24 fichiers locaux** au format JPG ou PNG. Aucun visuel distant ni CDN n'est utilisé. Les 24 fichiers source locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Ils restent conservés dans le dépôt. Pendant le build Docker, ils sont convertis en WebP (qualité 80, largeur maximale de 1 920 px) ; seuls ces rendus optimisés sont copiés dans l'image finale. En lancement direct avec `npm start`, les originaux restent servis.
+La galerie contient **24 fichiers locaux** au format JPG ou PNG. Aucun visuel distant ni CDN n'est utilisé. Les 24 fichiers source locaux actuellement présents dans `assets/landscapes/` totalisent environ 50,8 Mo. Ils restent conservés dans le dépôt. Pendant le build Docker, ils sont convertis en WebP (qualité 80, largeur maximale de 1 920 px) ; seuls ces rendus optimisés sont copiés dans l'image finale. En lancement direct avec `npm start`, le serveur de développement Node sert les originaux. En production, Nginx réécrit les anciennes URLs JPG/PNG vers les fichiers WebP.
 
 ## Images locales ajoutées au dépôt
 
-Les fichiers source suivants sont référencés dans `seasonal.js`. Docker les convertit avant de les inclure dans l'image finale :
+Les fichiers source suivants sont référencés dans `seasonal.js`. Le build Docker les convertit avant que Nginx ne les serve depuis l'image finale :
 
 | Fichier | Format |
 | --- | --- |
