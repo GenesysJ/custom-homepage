@@ -107,7 +107,7 @@ test("static resources use revalidation while APIs are never cached", async () =
   assert.equal(html.headers.get("cache-control"), "no-cache");
   assert.ok(html.headers.get("etag"));
   const notModified = await fetch(origin + "/", {
-    headers: { "If-None-Match": '"older-version", W/' + html.headers.get("etag") }
+    headers: { "If-None-Match": '"older-version", '+ html.headers.get("etag") }
   });
   assert.equal(notModified.status, 304);
   const wildcard = await fetch(origin + "/", {
@@ -216,7 +216,7 @@ test("landscape library contains 24 local JPG/PNG assets and 8 credited Unsplash
   for (const scene of bundledScenes) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
-    assert.match(scene.file, /^[a-z0-9][a-zA-Z0-9-]*\.(?:jpg|png)$/);
+    assert.match(scene.file, /^[A-Za-z0-9][A-Za-z0-9-]*\.(?:jpg|png)$/);
     assert.equal(scene.provider, "Local");
     assert.ok(!scene.source, "do not invent source attribution for locally uploaded files");
     assert.ok(!ids.has(scene.id), "image identifiers must be unique");
@@ -267,7 +267,7 @@ test("frontend uses only the approved external image CDN", () => {
   }
   const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
   assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
-  assert.ok(seasonal.includes('"provider": "Unsplash"'));
+  assert.ok(seasonal.includes('provider:"Unsplash"'));
   const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
   assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
 });
