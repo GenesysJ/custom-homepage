@@ -1,6 +1,6 @@
 # ORBIT — performances et isolation
 
-ORBIT est un portail statique servi par un petit processus Node.js. Il ne consulte pas les applications en arrière-plan, n'effectue aucun polling et ne lance aucune tâche périodique côté serveur.
+ORBIT est un portail statique servi par Nginx. Aucun runtime Node, aucune base de données, aucune tâche périodique et aucun polling des applications ne sont nécessaires en production.
 
 ## Zéro accès Internet
 
@@ -15,14 +15,14 @@ ORBIT est un portail statique servi par un petit processus Node.js. Il ne consul
 - Une seule image de paysage est chargée à la fois.
 - Les 24 originaux JPG/PNG restent dans le dépôt et sont convertis en WebP pendant le build (qualité 80, largeur maximale de 1 920 px).
 - L'image finale ne contient que les 24 WebP : la galerie mesurée lors de la CI doit rester sous 15 Mio, sans fichier supérieur à 2 Mio.
-- Le runtime est construit sur Alpine minimal et ne contient que le binaire Node, les bibliothèques nécessaires, le serveur, les fichiers de la page et les WebP. npm et les outils de conversion ne sont pas livrés.
-- Le budget CI de l'image Docker compressée est de 50 MB.
+- Le runtime est construit sur Alpine minimal et ne contient que Nginx, sa configuration, les fichiers statiques et les WebP. Aucun Node, npm ou outil de conversion n'est livré.
+- Le budget CI de l'image Docker compressée est de 20 MB.
 
 Aucune conversion, compression, requête Internet ou tâche de fond n'a lieu pendant le fonctionnement.
 
 ## Limites d'exécution
 
-Docker Compose limite ORBIT à **0,10 vCPU, 48 Mio de RAM sans swap, 16 processus et 16 connexions HTTP**. Le tas V8 est plafonné à 24 Mio. Le conteneur tourne en UID non-root, en lecture seule, sans capacités Linux et avec `no-new-privileges`.
+Docker Compose limite ORBIT à **0,05 vCPU, 32 Mio de RAM sans swap, 8 processus et 16 connexions HTTP**. Nginx utilise un seul worker. Le conteneur tourne en UID non-root, en lecture seule, avec seulement 1 Mio de `tmpfs`, sans capacités Linux et avec `no-new-privileges`.
 
 ```bash
 docker compose up -d --build
