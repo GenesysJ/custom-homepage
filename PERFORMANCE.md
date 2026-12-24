@@ -6,8 +6,8 @@ ORBIT est un portail statique servi par Nginx. Aucun runtime Node, aucune base d
 
 - Les 24 paysages sont locaux ; aucun CDN, Unsplash, Google Fonts ou autre hôte externe n'est utilisé.
 - La CSP limite images et connexions à `'self'`.
-- Le bridge Docker désactive le NAT sortant (`enable_ip_masquerade=false`) et un DNS sinkhole `192.0.2.1` (adresse réservée non routable) empêche la résolution externe. Le port publié reste disponible en entrée depuis l'hôte.
-- Le port publié reste accessible depuis l'hôte (et depuis le LAN uniquement si tu changes explicitement l'adresse de bind). L'isolation concerne les connexions sortantes du conteneur.
+- Le réseau Docker est `internal: true` : aucun gateway par défaut ni route vers les interfaces réseau externes. Le bridge désactive aussi le NAT (`enable_ip_masquerade=false`) et le DNS sinkhole `192.0.2.1` empêche les résolutions externes.
+- Le port hôte publié reste accessible via son binding (`127.0.0.1` par défaut) ; l'isolation bloque les connexions initiées depuis ORBIT vers les autres réseaux. Le LAN n'est exposé que si tu changes explicitement l'adresse de binding et règles le pare-feu.
 - La CI vérifie l'absence de ressources distantes, que le port publié fonctionne, que le bridge ne fait pas de NAT sortant et que les requêtes TCP/DNS externes échouent.
 
 ## Images et taille de l'image Docker
@@ -18,7 +18,7 @@ ORBIT est un portail statique servi par Nginx. Aucun runtime Node, aucune base d
 - Le runtime est construit sur Alpine minimal et ne contient que Nginx, sa configuration, les fichiers statiques et les WebP. Aucun Node, npm ou outil de conversion n'est livré.
 - Le budget CI de l'image Docker compressée est de 20 MB.
 
-Aucune conversion, compression, requête Internet ou tâche de fond n'a lieu pendant le fonctionnement.
+Aucune conversion, compression, requête Internet ou tâche de fond serveur n'a lieu pendant le fonctionnement. L'horloge de l'interface se met à jour à la minute et son minuteur est suspendu lorsque l'onglet passe en arrière-plan.
 
 ## Limites d'exécution
 
