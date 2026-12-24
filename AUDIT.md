@@ -1,38 +1,36 @@
-# ORBIT — audit et limites
+# ORBIT — audit technique
 
-## Comportement de cette variante
+## Architecture
 
-- Le catalogue livré contient uniquement des cartes fictives avec `demo: true`.
-- Les cartes DÉMO n'ont aucun champ `url`, sont non cliquables et affichent explicitement leur statut de démonstration.
-- Aucun client de téléchargement, outil d'automatisation de bibliothèque, intégration média ou service tiers n'est configuré dans le catalogue.
-- ORBIT ne lance pas de conteneur annexe, ne sonde pas de services externes et n'effectue aucun polling réseau.
-- Les préférences et favoris sont conservés dans le navigateur ; aucune base de données n'est requise.
+- Frontend HTML/CSS/JavaScript natif, sans framework ni dépendance npm.
+- Serveur Node.js minimal pour servir les fichiers locaux, appliquer les en-têtes HTTP défensifs et exposer le health check.
+- Catalogue de 13 applications auto-hébergées configurables dans `config.js`.
+- Recherche, catégories, tri, favoris et préférences gérés côté navigateur.
+- Aucun polling d'état, aucun appel API vers les applications, aucune base de données.
+- Galerie de 28 paysages : 20 fichiers photo locaux et 8 images Unsplash chargées à la demande.
 
-## Sécurité intégrée
+## Docker
 
-- Rôle par défaut `user` ; aucun mécanisme navigateur ne permet de s'auto-promouvoir administrateur.
-- Session admin uniquement via des en-têtes de reverse proxy explicitement activés côté serveur.
-- CSP renforcée et ressources de l'interface servies depuis la même origine.
-- Bind direct Node limité à `127.0.0.1` par défaut ; le conteneur Docker écoute sur `0.0.0.0`.
-- Liste blanche de fichiers statiques ; le code serveur n'est pas publié.
-- Conteneur non-root, système de fichiers en lecture seule, capacités Linux supprimées et limites de ressources locales.
-- Aucun socket Docker, volume NAS, secret ou service annexe n'est monté.
-- Le validateur impose un schéma versionné et refuse toute URL sur une carte `demo: true`.
+- Image Node Alpine, utilisateur non-root.
+- Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
+- Limites CPU, mémoire, processus et logs.
+- Port interne 10000, port hôte 8088 lié à localhost par défaut.
+- Réseau bridge avec masquerading désactivé ; le serveur n'a pas besoin de sortie réseau.
+- Le navigateur des visiteurs charge directement les fonds Unsplash autorisés par la CSP.
 
-## Déploiement Render
+## Sécurité et limites assumées
 
-- Render construit l'image depuis le `Dockerfile` du dépôt.
-- `render.yaml` fixe le port applicatif à `10000`, l'écoute à `0.0.0.0` et le health check à `/api/health`.
-- L'application est sans état côté serveur et ne requiert ni disque persistant, ni base de données, ni secret.
-- Les ressources et limites d'exécution de Render dépendent du plan sélectionné dans la plateforme.
+- Les URL du catalogue sont publiques dans le JavaScript transmis au navigateur.
+- Aucun secret n'est stocké dans le dépôt ; les URL doivent être sans identifiants et sans jetons.
+- ORBIT ne remplace ni VPN, ni reverse proxy, ni authentification de chaque application.
+- Les favoris et catégories ne sont pas des contrôles d'accès.
+- Le navigateur du visiteur doit pouvoir atteindre l'hôte et le port de chaque service.
 
-## Contrôles automatisés
+## CI / livraison
 
 - Vérification syntaxique Node.js et validation du catalogue.
-- Tests HTTP, en-têtes de sécurité, routes privées et chemins de fichiers.
-- Test de la construction et de l'exécution Docker.
-- Validation du fichier Docker Compose local.
-
-## Illustrations
-
-Les photographies paysagères sont stockées dans `assets/landscapes/` et servies localement. Le navigateur ne télécharge pas d'images depuis un CDN à l'exécution.
+- Tests HTTP, en-têtes de sécurité, routes et fichiers statiques.
+- Construction Docker et test runtime dans un réseau isolé.
+- Validation Docker Compose.
+- CodeQL sur JavaScript.
+- Publication GHCR sur `main` après réussite des vérifications et pour les tags `v*`.

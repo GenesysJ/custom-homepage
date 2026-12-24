@@ -1,6 +1,6 @@
 "use strict";
 
-/* Local Pexels photo gallery. All full-resolution JPEGs live in assets/landscapes/. */
+/* Curated landscape gallery: bundled Pexels photographs plus direct Unsplash CDN renditions with source credits. */
 (function attachSeasonal(root) {
   const SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"]);
   const PERIODS = Object.freeze(["sunrise", "day", "sunset", "night"]);
@@ -145,6 +145,72 @@
     "author": "Cristina Tarantino",
     "source": "https://www.pexels.com/photo/view-of-a-countryside-field-with-trees-and-hills-in-the-background-at-sunset-16677272/"
   }
+
+  ,
+  {
+    "id": "gosauseen-alpine-lake",
+    "title": "Lac alpin du Gosausee",
+    "author": "Daniel J. Schwarz",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/alpine-lake-surrounded-by-forests-and-mountains-hk_EGGNprdU",
+    "image": "https://images.unsplash.com/photo-1783586885146-2389f652147d?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "kaunertal-waterfall-lake",
+    "title": "Cascade et lac du Kaunertal",
+    "author": "Patrick Mueller",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/a-waterfall-flowing-into-a-lake-surrounded-by-trees-Igeq8rUfjsY",
+    "image": "https://images.unsplash.com/photo-1623393571710-45492f7f91a6?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "alpine-valley-lake",
+    "title": "Lac alpin au creux de la vallée",
+    "author": "Jan Jobczyk",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/alpine-lake-in-mountain-valley-SB0pcLnpklU",
+    "image": "https://images.unsplash.com/photo-1791225454227-b547450dd35c?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "glacier-national-park",
+    "title": "Lac du Glacier National Park",
+    "author": "Zihao Wang",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/a-majestic-mountain-peak-overlooks-a-serene-alpine-lake-Flkv4kpZT6A",
+    "image": "https://images.unsplash.com/photo-1767899652668-59e08fca3b94?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "geroldsee-reflection",
+    "title": "Reflets alpins du Geroldsee",
+    "author": "Daniel Seßler",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/lake-below-jagged-mountain-peaks-1rNillZrlZk",
+    "image": "https://images.unsplash.com/photo-1792443074929-4471c41c7a86?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "banff-forest-waterfall",
+    "title": "Cascade de la forêt de Banff",
+    "author": "Ryan Stone",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/landscape-photography-of-mountain-and-forest-3-Pf245rtFc",
+    "image": "https://images.unsplash.com/photo-1532530547404-5821d26a92a4?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "fornogletscher-alpine-lake",
+    "title": "Lac alpin du Fornogletscher",
+    "author": "Christopher Politano",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/alpine-lake-reflecting-green-mountains-mseV4ldbf_k",
+    "image": "https://images.unsplash.com/photo-1789414297236-295409dfeb37?auto=format&fit=max&w=3840&q=86&fm=webp"
+  },
+  {
+    "id": "rocky-alpine-reflection",
+    "title": "Reflets des sommets alpins",
+    "author": "Michael Halladay",
+    "provider": "Unsplash",
+    "source": "https://unsplash.com/photos/alpine-lake-reflecting-rocky-mountains-and-evergreen-forests-hlTrJWGT1mU",
+    "image": "https://images.unsplash.com/photo-1784345480763-8953e69bcf1b?auto=format&fit=max&w=3840&q=86&fm=webp"
+  }
 ].map(item => Object.freeze(item)));
   const SCENE_VARIANT_COUNT = SCENE_LIBRARY.length;
   const SCENE_TINTS = Object.freeze({
@@ -182,7 +248,8 @@
   function sceneUrl(season, period, variant = 0) {
     assertCombination(season, period);
     if (!Number.isInteger(variant) || variant < 0 || variant >= SCENE_VARIANT_COUNT) throw new RangeError("Scene variant is out of range.");
-    return "/assets/landscapes/" + SCENE_LIBRARY[variant].file;
+    const scene = SCENE_LIBRARY[variant];
+    return scene.image || ("/assets/landscapes/" + scene.file);
   }
   function sceneTint(season, period) {
     assertCombination(season, period);

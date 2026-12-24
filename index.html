@@ -1,55 +1,155 @@
 <!doctype html>
-<html lang="fr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b17"><meta name="description" content="ORBIT — portail de démonstration avec cartes fictives, sans intégrations externes.">
-<title>ORBIT — Demo Portal</title><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css"><script src="/config.js"></script><script defer src="/seasonal.js"></script><script defer src="/app.js"></script>
-</head><body>
-<div class="ambient ambient-a" aria-hidden="true"></div><div class="ambient ambient-b" aria-hidden="true"></div>
-<div class="app-shell">
-<aside class="sidebar" id="sidebar">
-<a class="brand" href="#home" aria-label="ORBIT home"><span class="brand-mark"><i></i><b>✦</b></span><span class="brand-copy"><strong>ORBIT</strong><small>DEMO PORTAL</small></span></a>
-<div class="sidebar-label" data-i18n="workspace">ESPACE</div>
-<nav class="side-nav" aria-label="Navigation principale">
-<button class="nav-link active" data-view="all"><span class="nav-ico">⌂</span><span data-i18n="navHome">Accueil</span></button>
-<button class="nav-link" data-view="favorites"><span class="nav-ico">☆</span><span data-i18n="navFavorites">Favoris</span><span class="nav-count" id="favCount">0</span></button>
-<button class="nav-link" data-view="media"><span class="nav-ico">▣</span><span data-i18n="navMedia">Média & photos</span></button>
-<button class="nav-link" data-view="productivity"><span class="nav-ico">✎</span><span data-i18n="navProductivity">Productivité</span></button>
-<button class="nav-link" data-view="automation"><span class="nav-ico">⌘</span><span data-i18n="navAutomation">Automatisation</span></button>
-<button class="nav-link" data-view="security"><span class="nav-ico">◇</span><span data-i18n="navSecurity">Sécurité</span></button>
-</nav>
-<div class="sidebar-label spaced" data-i18n="management">GESTION</div>
-<nav class="side-nav" aria-label="Administration">
-<button class="nav-link" data-view="admin" data-admin-only><span class="nav-ico">⌬</span><span data-i18n="navAdmin">Zone admin</span><span class="lock-indicator" id="adminLock">⌑</span></button>
-<button class="nav-link" data-view="infrastructure" data-admin-only><span class="nav-ico">▤</span><span data-i18n="navInfrastructure">Infrastructure</span></button>
-</nav>
-<div class="sidebar-bottom"><div class="secure-card"><span>✧</span><div><strong data-i18n="privateSpace">Espace privé</strong><small data-i18n="privateSpaceDesc">Accès selon vos droits</small></div><i></i></div>
-<div class="sidebar-foot"><i class="live-dot"></i><span data-i18n="portalReady">Portail prêt</span><span class="version">v1.0</span></div></div>
-</aside>
-<main class="main-content" id="home">
-<header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">☰</button>
-<div class="breadcrumb"><span data-i18n="breadcrumbHome">Accueil</span><span>/</span><strong id="currentCrumb">Tous les services</strong></div>
-<div class="top-actions"><div class="role-pill"><i></i><span id="roleName">USER</span></div>
-<button class="icon-action" id="languageToggle" aria-label="Changer de langue"><span id="languageFlag">🇫🇷</span><span id="languageCode">FR</span></button>
-<button class="icon-action" id="themeToggle" aria-label="Changer de thème"><span id="themeGlyph">☼</span></button><div class="avatar" id="userAvatar">U</div></div></header>
-<section class="hero-panel" id="heroPanel"><img class="hero-image" id="heroImage" alt="" aria-hidden="true" decoding="async" fetchpriority="high" referrerpolicy="no-referrer"><div class="hero-overlay"></div>
-<div class="hero-content"><div class="eyebrow"><i></i><span data-i18n="heroEyebrow">VOTRE UNIVERS NUMÉRIQUE</span><b>✦</b></div>
-<h1><span data-i18n="heroLine1">Tout votre monde.</span><br><span class="gradient-text" data-i18n="heroLine2">Un seul portail.</span></h1>
-<p data-i18n="heroDescription">Vos médias, vos outils et votre cloud privé — réunis dans une expérience simple et élégante.</p>
-<div class="hero-meta"><span>✧</span><span data-i18n="heroMeta">Votre NAS, à portée de clic.</span></div>
-<div id="sceneToolbar" class="scene-toolbar" aria-label="Contrôle du décor"><span id="sceneIcon">🌅</span><span class="scene-label"><strong id="scenePeriod">Aube</strong><small id="sceneSeason">Printemps</small></span><time id="sceneClock">--:--</time>
-<button id="sceneAuto" class="scene-control" aria-pressed="true">AUTO</button><button id="scenePrev" class="scene-control" aria-label="Scène précédente">‹</button><button id="sceneNext" class="scene-control" aria-label="Scène suivante">›</button></div>
-</div><span class="hero-side-note scene-credit" id="sceneCredit">Photo locale · Pexels</span></section>
-<section class="welcome-row"><div><div class="welcome-kicker" data-i18n="welcomeBack">BON RETOUR</div><h2><span id="greeting">Bonjour</span>, <span id="welcomeName">Utilisateur</span><span class="hello-spark">✦</span></h2><p data-i18n="welcomeSubtitle">Tout est prêt. Où souhaitez-vous aller ?</p></div>
-<div class="overview-stats"><div><strong id="availableCount">0</strong><small data-i18n="availableServices">Services accessibles</small></div><i></i><div><strong id="favoriteStat">0</strong><small data-i18n="yourFavorites">Vos favoris</small></div></div></section>
-<section class="toolbar"><label class="search-box"><span>⌕</span><input id="serviceSearch" type="search" autocomplete="off" placeholder="Rechercher un service…" data-i18n-placeholder="searchPlaceholder"><kbd>Ctrl K</kbd></label>
-<div class="toolbar-right"><span data-i18n="filterBy">TRIER PAR</span><select id="sortSelect"><option value="recommended" data-i18n="sortRecommended">Recommandés</option><option value="az" data-i18n="sortAZ">A → Z</option></select></div></section>
-<section class="category-strip" id="categoryStrip" aria-label="Catégories"></section>
-<section class="section-block" id="favoritesSection" hidden><div class="section-heading"><div><small data-i18n="curated">VOTRE SÉLECTION</small><h3 data-i18n="pinnedTitle">Vos favoris</h3></div><span id="pinnedCount">0</span></div><div class="service-grid" id="pinnedGrid"></div>
-<div class="empty-state" id="favoritesEmpty" hidden><strong data-i18n="emptyFavoritesTitle">Pas encore de favoris</strong><p data-i18n="emptyFavoritesText">Utilisez l'étoile sur une carte pour l'ajouter ici.</p></div></section>
-<section class="section-block" id="servicesSection"><div class="section-heading"><div><small data-i18n="catalogEyebrow">VOTRE ÉCOSYSTÈME</small><h3 id="servicesHeading">Tous vos services</h3><p id="servicesSubtitle" data-i18n="serviceSubtitle">Un accès direct à vos applications personnelles.</p></div><span id="servicesCount">0</span></div>
-<div class="service-grid" id="serviceGrid" aria-live="polite"></div><div class="empty-state" id="emptyState" hidden><strong data-i18n="emptyTitle">Aucun service trouvé</strong><p data-i18n="emptyText">Essayez un autre mot-clé ou changez de catégorie.</p></div></section>
-<section class="admin-callout" id="adminCallout" hidden><strong data-i18n="adminCalloutTitle">Espace réservé aux administrateurs</strong><p data-i18n="adminCalloutText">Les outils de gestion sont masqués pour cette session.</p></section>
-<footer class="footer"><strong>ORBIT <small>DEMO PORTAL</small></strong><span data-i18n="footerText">Conçu pour votre cloud privé.</span><span><i class="live-dot"></i> <span data-i18n="footerSecure">Accès configurés dans votre infrastructure</span></span></footer>
-</main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body></html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="ORBIT — tableau de bord personnel pour accéder à tes applications auto-hébergées.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>ORBIT — Personal Cloud</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/config.js"></script>
+  <script defer src="/seasonal.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="ORBIT home">
+        <span class="brand-mark"><i></i><b>✦</b></span>
+        <span class="brand-copy"><strong>ORBIT</strong><small>PERSONAL CLOUD</small></span>
+      </a>
+
+      <div class="sidebar-label" data-i18n="workspace">ESPACE PERSONNEL</div>
+      <nav class="side-nav" aria-label="Navigation principale">
+        <button class="nav-link active" data-view="all">
+          <span class="nav-ico">⌂</span><span data-i18n="navHome">Tous les services</span>
+        </button>
+        <button class="nav-link" data-view="favorites">
+          <span class="nav-ico">☆</span><span data-i18n="navFavorites">Favoris</span><span class="nav-count" id="favCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-label spaced">APPLICATIONS</div>
+      <nav class="side-nav" aria-label="Catégories">
+        <button class="nav-link" data-view="media"><span class="nav-ico">▶</span><span data-i18n="navMedia">Média & musique</span></button>
+        <button class="nav-link" data-view="photos"><span class="nav-ico">▧</span><span data-i18n="navPhotos">Photos</span></button>
+        <button class="nav-link" data-view="productivity"><span class="nav-ico">▤</span><span data-i18n="navProductivity">Productivité</span></button>
+        <button class="nav-link" data-view="home"><span class="nav-ico">⌂</span><span data-i18n="navHomeControl">Maison connectée</span></button>
+        <button class="nav-link" data-view="security"><span class="nav-ico">◇</span><span data-i18n="navSecurity">Sécurité</span></button>
+        <button class="nav-link" data-view="infrastructure"><span class="nav-ico">▦</span><span data-i18n="navInfrastructure">Infrastructure</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="network-card">
+          <span class="network-icon">⌁</span>
+          <div><strong data-i18n="localAccess">ACCÈS PRIVÉ</strong><small data-i18n="localAccessDesc">Utilise ton réseau local ou ton VPN</small></div>
+          <span class="network-dot"></span>
+        </div>
+        <div class="sidebar-foot"><span>ORBIT</span><span class="version">v2.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="home">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+        <div class="breadcrumb"><span data-i18n="breadcrumbHome">Accueil</span><span>/</span><strong id="currentCrumb">Tous les services</strong></div>
+        <div class="top-actions">
+          <button class="icon-action language-action" id="languageToggle" aria-label="Changer de langue">
+            <span id="languageFlag">🇫🇷</span><span id="languageCode">FR</span>
+          </button>
+          <button class="icon-action theme-action" id="themeToggle" aria-label="Changer de thème"><span id="themeGlyph">☼</span></button>
+        </div>
+      </header>
+
+      <section class="hero-panel" id="heroPanel">
+        <img class="hero-image" id="heroImage" alt="" aria-hidden="true" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div class="eyebrow"><i></i><span data-i18n="heroEyebrow">TON ÉCOSYSTÈME NUMÉRIQUE</span><b>✦</b></div>
+          <h1><span data-i18n="heroLine1">Tout ton univers.</span><br><span class="gradient-text" data-i18n="heroLine2">À portée de clic.</span></h1>
+          <p data-i18n="heroDescription">Tes applications auto-hébergées, réunies dans un espace clair, rapide et élégant.</p>
+          <div class="hero-meta"><span>⌁</span><span data-i18n="heroMeta">Accès direct depuis ton réseau local ou ton VPN.</span></div>
+          <div id="sceneToolbar" class="scene-toolbar" aria-label="Contrôle du décor">
+            <span id="sceneIcon">🌅</span>
+            <span class="scene-label"><strong id="scenePeriod">Aube</strong><small id="sceneSeason">Printemps</small></span>
+            <time id="sceneClock">--:--</time>
+            <button id="sceneAuto" class="scene-control" aria-pressed="true">AUTO</button>
+            <button id="scenePrev" class="scene-control" aria-label="Scène précédente">‹</button>
+            <button id="sceneNext" class="scene-control" aria-label="Scène suivante">›</button>
+          </div>
+        </div>
+        <a class="hero-side-note scene-credit" id="sceneCredit" href="#" target="_blank" rel="noopener noreferrer">Photo : paysage · Unsplash</a>
+      </section>
+
+      <section class="welcome-row">
+        <div>
+          <div class="welcome-kicker" data-i18n="welcomeBack">TON ESPACE</div>
+          <h2><span id="greeting">Bonjour</span>, <span id="welcomeName">dans ORBIT</span><span class="hello-spark">✦</span></h2>
+          <p data-i18n="welcomeSubtitle">Tous tes outils essentiels, sans détour.</p>
+        </div>
+        <div class="overview-stats">
+          <div><strong id="availableCount">0</strong><small data-i18n="availableServices">Services configurés</small></div>
+          <i></i>
+          <div><strong id="favoriteStat">0</strong><small data-i18n="yourFavorites">Favoris enregistrés</small></div>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <label class="search-box">
+          <span class="search-icon">⌕</span>
+          <input id="serviceSearch" type="search" autocomplete="off" placeholder="Rechercher une application…" data-i18n-placeholder="searchPlaceholder">
+          <kbd>Ctrl K</kbd>
+        </label>
+        <div class="toolbar-right"><span data-i18n="filterBy">TRIER PAR</span>
+          <select id="sortSelect">
+            <option value="recommended" data-i18n="sortRecommended">Ordre personnalisé</option>
+            <option value="az" data-i18n="sortAZ">Nom : A → Z</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="category-strip" id="categoryStrip" aria-label="Catégories"></section>
+
+      <section class="section-block" id="favoritesSection" hidden>
+        <div class="section-heading">
+          <div><small data-i18n="curated">ACCÈS RAPIDE</small><h3 data-i18n="pinnedTitle">Tes favoris</h3></div>
+          <span id="pinnedCount">0</span>
+        </div>
+        <div class="service-grid" id="pinnedGrid"></div>
+        <div class="empty-state" id="favoritesEmpty" hidden>
+          <strong data-i18n="emptyFavoritesTitle">Aucun favori pour le moment</strong>
+          <p data-i18n="emptyFavoritesText">Utilise l’étoile d’une carte pour retrouver ce service ici.</p>
+        </div>
+      </section>
+
+      <section class="section-block" id="servicesSection">
+        <div class="section-heading">
+          <div><small data-i18n="catalogEyebrow">TON CATALOGUE</small>
+            <h3 id="servicesHeading">Tous les services</h3>
+            <p id="servicesSubtitle" data-i18n="serviceSubtitle">Des raccourcis directs vers tes applications personnelles.</p>
+          </div>
+          <span id="servicesCount">0</span>
+        </div>
+        <div class="service-grid" id="serviceGrid" aria-live="polite"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <strong data-i18n="emptyTitle">Aucun service trouvé</strong>
+          <p data-i18n="emptyText">Essaie un autre terme ou sélectionne une autre catégorie.</p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <strong>ORBIT <small>PERSONAL CLOUD</small></strong>
+        <span data-i18n="footerText">Un portail léger pour tes applications auto-hébergées.</span>
+        <span><i class="live-dot"></i><span data-i18n="footerSecure">Chaque application conserve sa propre authentification.</span></span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

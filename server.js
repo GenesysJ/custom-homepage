@@ -32,22 +32,14 @@ function getListenHost(env = process.env) {
   return configured || "127.0.0.1";
 }
 
-function normalizeName(value, fallback = "Utilisateur") {
-  const clean = String(value || "")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .trim()
-    .slice(0, 40);
-  return clean || fallback;
-}
-
 function applySecurityHeaders(response) {
   const headers = {
     "Content-Security-Policy": [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self'",
-      "img-src 'self'",
-      "connect-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' https://images.unsplash.com",
+      "connect-src 'self' https://images.unsplash.com",
       "font-src 'self'",
       "media-src 'none'",
       "object-src 'none'",
@@ -74,10 +66,7 @@ function applySecurityHeaders(response) {
   }
 }
 
-function createServer(env = process.env) {
-  const trustProxyHeaders = env.TRUST_PROXY_HEADERS === "true";
-  const defaultName = normalizeName(env.PORTAL_DEFAULT_USER, "Utilisateur");
-
+function createServer() {
   const server = http.createServer((request, response) => {
     applySecurityHeaders(response);
 
@@ -103,25 +92,7 @@ function createServer(env = process.env) {
         "Cache-Control": "no-store",
         "Content-Type": "application/json; charset=utf-8"
       });
-      response.end(JSON.stringify({ status: "ok", service: "orbit-nas-portal" }));
-      return;
-    }
-
-    if (url.pathname === "/api/session") {
-      const requestedRole = trustProxyHeaders ? request.headers["x-portal-role"] : "user";
-      const role = requestedRole === "admin" ? "admin" : "user";
-      const requestedName = trustProxyHeaders && typeof request.headers["x-portal-user"] === "string"
-        ? request.headers["x-portal-user"]
-        : defaultName;
-
-      response.writeHead(200, {
-        "Cache-Control": "no-store",
-        "Content-Type": "application/json; charset=utf-8"
-      });
-      response.end(JSON.stringify({
-        role,
-        name: normalizeName(requestedName, defaultName)
-      }));
+      response.end(JSON.stringify({ status: "ok", service: "orbit-personal-cloud" }));
       return;
     }
 
@@ -216,4 +187,4 @@ if (require.main === module) {
   process.on("SIGINT", stop);
 }
 
-module.exports = { createServer, getListenHost, normalizeName };
+module.exports = { createServer, getListenHost };

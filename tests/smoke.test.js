@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
-const { createServer, getListenHost, normalizeName } = require("../server");
+const { createServer, getListenHost } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
 const { seasonAt, periodAt, sceneUrl, sceneTint, sceneSource, chooseSceneVariant, SCENE_LIBRARY, SCENE_VARIANT_COUNT } = require("../seasonal");
 
@@ -23,10 +23,7 @@ async function close(instance) {
 }
 
 before(async () => {
-  server = createServer({
-    TRUST_PROXY_HEADERS: "false",
-    PORTAL_DEFAULT_USER: "Test User"
-  });
+  server = createServer();
   origin = await listen(server);
 });
 
@@ -80,9 +77,9 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /worker-src 'none'/);
-  assert.match(csp, /img-src 'self'/);
-  assert.doesNotMatch(csp, /img-src[^;]*https?:/);
+  assert.match(csp, /img-src 'self' https:\/\/images\.unsplash\.com/);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
+  assert.ok(csp.includes("connect-src 'self' https://images.unsplash.com"));
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
 });
@@ -115,7 +112,7 @@ test("static resources use revalidation while APIs are never cached", async () =
   assert.equal(wildcard.status, 304);
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { status: "ok", service: "orbit-nas-portal" });
+  assert.deepEqual(await health.json(), { status: "ok", service: "orbit-personal-cloud" });
 });
 
 test("HEAD requests return headers without a response body", async () => {
@@ -136,42 +133,9 @@ test("asset paths are allow-listed and server source is not exposed", async () =
   assert.equal((await fetch(origin + "/assets/invalid.txt")).status, 404);
 });
 
-test("untrusted request headers cannot grant an admin session", async () => {
-  const response = await fetch(origin + "/api/session", {
-    headers: { "X-Portal-Role": "admin", "X-Portal-User": "Injected Admin" }
-  });
-  assert.deepEqual(await response.json(), { role: "user", name: "Test User" });
-});
-
-test("trusted proxy names are normalized and limited", async () => {
-  const trusted = createServer({
-    TRUST_PROXY_HEADERS: "true",
-    PORTAL_DEFAULT_USER: "fallback"
-  });
-  const trustedOrigin = await listen(trusted);
-  try {
-    const response = await fetch(trustedOrigin + "/api/session", {
-      headers: { "X-Portal-Role": "admin", "X-Portal-User": "  NAS Admin  " }
-    });
-    assert.deepEqual(await response.json(), { role: "admin", name: "NAS Admin" });
-    assert.equal(normalizeName("  NAS\n Admin\u0000 "), "NAS Admin");
-  } finally {
-    await close(trusted);
-  }
-});
-
-test("default display name is sanitized when configured by environment", async () => {
-  const configured = createServer({
-    TRUST_PROXY_HEADERS: "false",
-    PORTAL_DEFAULT_USER: "  NAS\n Admin\u0000 "
-  });
-  const configuredOrigin = await listen(configured);
-  try {
-    const response = await fetch(configuredOrigin + "/api/session");
-    assert.deepEqual(await response.json(), { role: "user", name: "NAS Admin" });
-  } finally {
-    await close(configured);
-  }
+test("unused session route is not exposed", async () => {
+  const response = await fetch(origin + "/api/session");
+  assert.equal(response.status, 404);
 });
 
 test("non-read methods are rejected", async () => {
@@ -180,16 +144,18 @@ test("non-read methods are rejected", async () => {
   assert.equal(response.headers.get("allow"), "GET, HEAD");
 });
 
-test("service catalogue follows the documented schema", () => {
+test("service catalogue contains real configurable applications and no demo entries", () => {
   const config = readCatalog();
   assert.deepEqual(validateCatalog(config), []);
-  assert.equal(config.serviceCatalogVersion, 2);
-  assert.ok(config.services.length >= 10);
-  assert.ok(config.services.every(service => service.demo === true && !("url" in service)));
+  assert.equal(config.serviceCatalogVersion, 3);
+  assert.equal(config.services.length, 13);
+  assert.ok(config.services.every(service => typeof service.url === "string" && !("demo" in service)));
+  assert.ok(config.services.every(service => !/qbittorrent|radarr|sonarr|prowlarr|jellyseerr|bazarr|torrent/i.test(service.id + " " + service.name)));
+  assert.deepEqual(new Set(config.services.map(service => service.category)), new Set(["media","photos","productivity","home","security","infrastructure"]));
   assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
 });
 
-test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () => {
+test("service catalogue rejects duplicates and unsafe URLs", () => {
   const original = readCatalog();
   const clone = () => JSON.parse(JSON.stringify(original));
 
@@ -198,35 +164,34 @@ test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () =
   assert.ok(validateCatalog(duplicate).some(error => error.includes("duplicated")));
 
   const credentials = clone();
-  credentials.services[0].demo = false;
   credentials.services[0].url = "https://user:password@example.com";
   assert.ok(validateCatalog(credentials).some(error => error.includes("embedded credentials")));
 
   const tokenUrl = clone();
-  tokenUrl.services[0].demo = false;
   tokenUrl.services[0].url = "https://example.com/?api_key=do-not-store";
   assert.ok(validateCatalog(tokenUrl).some(error => error.includes("tokens")));
-
-  const invalidRole = clone();
-  invalidRole.services[0].roles = ["everyone"];
-  assert.ok(validateCatalog(invalidRole).some(error => error.includes("roles")));
 
   const invalidId = clone();
   invalidId.services[0].id = "Invalid Slug!";
   assert.ok(validateCatalog(invalidId).some(error => error.includes("lowercase slug")));
 
   const apiKeyAlias = clone();
-  apiKeyAlias.services[0].demo = false;
   apiKeyAlias.services[0].url = "https://example.com/?api-key=do-not-store";
   assert.ok(validateCatalog(apiKeyAlias).some(error => error.includes("tokens")));
 
-  const demoWithUrl = clone();
-  demoWithUrl.services[0].url = "https://example.invalid";
-  assert.ok(validateCatalog(demoWithUrl).some(error => error.includes("omitted for demo cards")));
+  const missingUrl = clone();
+  delete missingUrl.services[0].url;
+  assert.ok(validateCatalog(missingUrl).some(error => error.includes("absolute HTTP(S) URL")));
 
-  const connectedWithoutUrl = clone();
-  connectedWithoutUrl.services[0].demo = false;
-  assert.ok(validateCatalog(connectedWithoutUrl).some(error => error.includes("absolute HTTP(S) URL")));
+  const invalidProtocol = clone();
+  invalidProtocol.services[0].url = "file:///etc/passwd";
+  assert.ok(validateCatalog(invalidProtocol).some(error => error.includes("HTTP or HTTPS")));
+
+  const tokenFragment = clone();
+  tokenFragment.services[0].url = "https://example.com/#access_token=do-not-store";
+  assert.ok(validateCatalog(tokenFragment).some(error => error.includes("fragments")));
+
+
 });
 
 function readJpegDimensions(buffer) {
@@ -251,15 +216,25 @@ function readJpegDimensions(buffer) {
 }
 
 test("landscape library contains 20 full-resolution 4K local photographs", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 20);
-  assert.equal(SCENE_LIBRARY.length, 20);
+  assert.equal(SCENE_VARIANT_COUNT, 28);
+  assert.equal(SCENE_LIBRARY.length, 28);
+  const bundledScenes = SCENE_LIBRARY.filter(scene => scene.file);
+  const remoteScenes = SCENE_LIBRARY.filter(scene => scene.image);
+  assert.equal(bundledScenes.length, 20);
+  assert.equal(remoteScenes.length, 8);
+  for (const scene of remoteScenes) {
+    assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
+    assert.match(scene.image, /w=3840/);
+    assert.equal(scene.provider, "Unsplash");
+    assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
+  }
   const ids = new Set(), files = new Set();
   const directory = path.join(__dirname, "..", "assets", "landscapes");
   const onDisk = fs.readdirSync(directory).sort();
   assert.equal(onDisk.length, 20, "only the 20 selected 4K photos should be vendored");
   assert.ok(onDisk.every(file => file.endsWith(".jpg")), "all landscape assets must be JPEG");
   let total = 0;
-  for (const scene of SCENE_LIBRARY) {
+  for (const scene of bundledScenes) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
     assert.match(scene.file, /^[a-z0-9-]+\.jpg$/);
@@ -282,26 +257,33 @@ test("landscape library contains 20 full-resolution 4K local photographs", () =>
   assert.ok(total < 200 * 1024 * 1024, "total vendored photo library must remain below 200 MiB");
 });
 
-test("scene catalogue returns only local image paths and applies seasonal tints", () => {
+test("scene catalogue returns local and remote images and applies seasonal tints", () => {
   assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/alpine-lake-morning.jpg");
   assert.equal(sceneUrl("winter", "night", 19), "/assets/landscapes/sunlit-meadow.jpg");
   assert.equal(sceneSource(0).id, "alpine-lake-morning");
+  assert.match(sceneUrl("spring", "day", 20), /^https:\/\/images\.unsplash\.com\/photo-/);
+  assert.equal(sceneSource(20).provider, "Unsplash");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
-  assert.throws(() => sceneUrl("spring", "day", 20), /variant/);
+  assert.throws(() => sceneUrl("spring", "day", 28), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
   assert.notEqual(sceneTint("winter", "night"), sceneTint("summer", "day"));
   assert.throws(() => sceneTint("invalid", "day"), /Unknown season/);
-  assert.equal(chooseSceneVariant(() => 0.51), 10);
-  assert.equal(chooseSceneVariant(() => 0.51, 10), 11);
+  assert.equal(chooseSceneVariant(() => 0.51), 14);
+  assert.equal(chooseSceneVariant(() => 0.51, 14), 15);
   assert.throws(() => chooseSceneVariant(() => 1), /\[0, 1\)/);
 });
 
-test("runtime homepage files do not reference external image hosts", () => {
+test("frontend uses only the approved external image CDN", () => {
   for (const filename of ["app.js", "seasonal.js", "index.html", "styles.css", "server.js"]) {
     const content = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
     assert.doesNotMatch(content, /https?:\/\/(?:freesvg|openclipart)\.org/i);
     assert.doesNotMatch(content, /https?:\/\/images\.pexels\.com\/photos\//i);
   }
+  const seasonal = fs.readFileSync(path.join(__dirname, "..", "seasonal.js"), "utf8");
+  assert.ok(seasonal.includes("https://images.unsplash.com/photo-"));
+  assert.ok(seasonal.includes('"provider": "Unsplash"'));
+  const localServer = fs.readFileSync(path.join(__dirname, "..", "server.js"), "utf8");
+  assert.ok(localServer.includes("img-src 'self' https://images.unsplash.com"));
 });
 
 test("Docker Compose attaches ORBIT only to an internal no-egress network", () => {
@@ -356,8 +338,9 @@ test("seasonal selector is loaded locally before the homepage application", asyn
   assert.ok(htmlText.indexOf('src="/seasonal.js"') < htmlText.indexOf('src="/app.js"'));
 });
 
-test("admin navigation is marked for privileged sessions", () => {
+test("dashboard is a direct-link catalogue without role-based access claims", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(html, /data-view="admin" data-admin-only/);
-  assert.match(html, /data-view="infrastructure" data-admin-only/);
+  assert.doesNotMatch(html, /data-admin-only/);
+  assert.doesNotMatch(html, /data-view="admin"/);
+  assert.match(html, /data-view="infrastructure"/);
 });

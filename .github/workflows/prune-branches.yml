@@ -1,0 +1,41 @@
+name: Prune obsolete branches
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  prune:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep main and remove closed-work branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          branches="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name')"
+          open_prs="$(gh api "repos/$REPOSITORY/pulls?state=open&per_page=100")"
+
+          while IFS= read -r branch; do
+            [[ -z "$branch" ]] && continue
+            [[ "$branch" == "main" ]] && continue
+
+            if jq -e --arg branch "$branch" 'any(.[]; .head.ref == $branch)' <<<"$open_prs" >/dev/null; then
+              echo "Keeping $branch because it has an open pull request."
+              continue
+            fi
+
+            encoded_ref="$(jq -rn --arg ref "heads/$branch" '$ref | @uri')"
+            echo "Deleting obsolete branch: $branch"
+            gh api --method DELETE "repos/$REPOSITORY/git/refs/$encoded_ref"
+          done <<<"$branches"

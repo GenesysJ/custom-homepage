@@ -1,28 +1,25 @@
-# ORBIT — ressources et performances
+# ORBIT — performances
 
-ORBIT est un petit portail web de démonstration. Il sert les fichiers de l'interface, une session de démonstration et un endpoint de santé. Les cartes fictives ne déclenchent aucun appel réseau vers des applications externes.
+ORBIT est un petit portail Node.js sans framework. Il ne consulte pas les applications en arrière-plan et ne fait aucun polling.
 
-## Travail effectué
+## Utilisation
 
-- Aucun framework ni dépendance npm à exécuter.
-- À l'ouverture, un appel de session ; recherche, favoris, traductions et changement de décor sont gérés côté navigateur.
-- Les illustrations sont embarquées dans l'image Docker et servies localement.
-- Aucun polling d'application, aucune tâche de fond et aucun accès à une base de données.
-- Le serveur expose un endpoint de santé pour le contrôle de la plateforme.
+- Les recherches, catégories, tris, favoris, préférences et traductions sont gérés côté navigateur.
+- Une seule image de paysage est utilisée à la fois dans la bannière.
+- Les 20 photos locales sont servies depuis le conteneur.
+- Les 8 scènes Unsplash sont chargées directement par le navigateur, avec srcset 1280 / 1920 / 3840 pour adapter la définition à l'écran.
+- En cas d'échec d'une image distante, ORBIT bascule sur une photo locale.
+- Aucun appel périodique ni requête de statut n'est envoyé aux applications.
 
-## Déploiement local avec Docker Compose
+## Docker
 
-Le fichier `docker-compose.yml` applique des limites locales prudentes : 0,25 vCPU, 64 Mio de mémoire et 32 processus. Ces valeurs concernent uniquement le conteneur ORBIT dans Docker Compose ; elles ne s'appliquent pas à un déploiement Render.
-
-Pour mesurer le conteneur local :
+Le conteneur est volontairement limité à 0,25 vCPU, 64 Mio de mémoire et 32 processus dans Docker Compose. Il tourne en utilisateur non-root et utilise un système de fichiers en lecture seule. Ces limites peuvent être adaptées à l'hôte, mais le portail est conçu pour rester léger.
 
 ```bash
 docker compose up -d --build
-docker stats --no-stream orbit-nas-portal
+docker stats orbit-personal-cloud
 ```
 
-## Déploiement Render
+## Image publiée
 
-Render gère les ressources selon le plan sélectionné dans le tableau de bord. Le portail ne demande pas de disque persistant, de base de données ou de processus de fond. Il écoute sur le port défini par la variable `PORT`, avec `0.0.0.0` comme interface réseau du conteneur.
-
-Le test de performance d'un runner CI ne constitue pas une mesure de la consommation réelle sur Render ; consultez les métriques du service après déploiement.
+GitHub Actions construit des images multiarchitecture `linux/amd64` et `linux/arm64` et publie le tag `latest` après la validation de la branche principale, ainsi que les tags versionnés `v*`. La construction embarque la galerie locale et n'a pas besoin d'un volume persistant.

@@ -1,8 +1,8 @@
 {
-  "name": "orbit-nas-portal",
-  "version": "1.0.0",
+  "name": "orbit-personal-cloud",
+  "version": "2.0.0",
   "private": true,
-  "description": "A bilingual demo portal with fictional service cards.",
+  "description": "A premium bilingual dashboard for self-hosted applications.",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",

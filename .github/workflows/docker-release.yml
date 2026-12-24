@@ -2,6 +2,8 @@ name: Publish Docker image
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -40,7 +42,7 @@ jobs:
           images: ghcr.io/genesysj/custom-homepage
           tags: |
             type=ref,event=tag
-            type=raw,value=latest
+            type=raw,value=latest,enable={{is_default_branch}}
       - name: Login to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

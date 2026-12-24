@@ -1,22 +1,34 @@
-# Sécurité
+# Sécurité ORBIT
 
-- ORBIT est une interface de démonstration. Les cartes livrées sont fictives, portent le badge **DÉMO** et ne possèdent aucune URL de destination.
-- Ne stockez aucun mot de passe, jeton API, clé privée ou secret dans `config.js`.
-- Si des services réels sont ajoutés ultérieurement, leurs URL seront visibles dans le navigateur : n'y placez ni identifiant, ni mot de passe, ni jeton, ni URL signée.
-- Le masquage des cartes par rôle est seulement visuel ; il ne remplace jamais l'authentification d'une application réelle.
-- Un lancement direct avec `npm start` écoute sur `127.0.0.1` par défaut. Ne définissez `HOST=0.0.0.0` que si l'accès réseau est voulu et protégé.
-- Le conteneur Docker écoute sur toutes les interfaces à l'intérieur du conteneur. Compose publie le port sur `127.0.0.1` par défaut ; Render fournit son propre port via la variable `PORT`.
-- N'activez `TRUST_PROXY_HEADERS=true` que derrière un proxy authentifiant qui supprime les en-têtes client `X-Portal-Role` et `X-Portal-User`, puis les réinjecte à partir de l'identité authentifiée.
-- Lorsque cette option est activée, le conteneur ne doit pas être joignable directement par les clients. Utilisez un réseau privé derrière le proxy.
-- Le serveur Node sert HTTP. Sur Render, le TLS entrant est géré par la plateforme ; pour une autre plateforme, terminez TLS sur un reverse proxy.
+ORBIT est un **tableau de bord de raccourcis**. Il n'est ni une passerelle, ni un VPN, ni un reverse proxy, ni un gestionnaire d'identité.
 
-## Contrôles automatisés
+## Règles essentielles
 
-- Les tests vérifient les en-têtes HTTP, les routes privées, les chemins d'assets et le rejet des en-têtes de rôle non fiables.
-- Le validateur contrôle les identifiants, catégories, rôles, couleurs, descriptions et URL. Une carte `demo: true` ne peut pas déclarer d'URL.
-- GitHub Actions exécute les vérifications et les tests à chaque modification prévue par les workflows du dépôt.
-- CodeQL analyse le JavaScript/TypeScript ; les résultats publiés dépendent de la configuration Code Scanning du dépôt.
+- Le catalogue `config.js` est envoyé au navigateur : les URL sont visibles par les visiteurs.
+- Ne stocke jamais de mot de passe, clé API, jeton, cookie, secret ou URL signée dans `config.js`.
+- Le validateur refuse les identifiants intégrés et les noms de paramètres de jetons courants dans les URL, y compris les fragments.
+- Les favoris, la langue et le thème sont enregistrés dans le navigateur. Ils ne sont ni chiffrés ni synchronisés.
+- Les catégories et l'absence de carte ne constituent pas une mesure de contrôle d'accès.
+- Chaque application doit conserver son authentification propre. Active MFA lorsque c'est disponible et maintiens les applications à jour.
+- N'expose pas directement les interfaces d'administration sur Internet sans VPN ou reverse proxy HTTPS correctement authentifié.
+- Un lien `http://nas.local:PORT` dépend du réseau depuis lequel le navigateur l'ouvre.
+
+## Docker
+
+Le conteneur est configuré pour :
+- fonctionner en utilisateur non-root ;
+- utiliser un système de fichiers en lecture seule ;
+- supprimer toutes les capacités Linux et interdire l'élévation de privilèges ;
+- limiter CPU, mémoire et nombre de processus ;
+- utiliser un réseau bridge sans masquerading sortant ;
+- publier le port hôte sur `127.0.0.1` par défaut.
+
+Le port est publié en loopback par défaut. Ne définis `ORBIT_BIND_ADDRESS=0.0.0.0` qu'avec un pare-feu LAN adapté ou un reverse proxy de confiance. N'expose pas directement ORBIT à Internet : il n'ajoute pas de connexion utilisateur au portail.
+
+## Politique navigateur
+
+La Content Security Policy limite les scripts, styles, connexions et images aux sources nécessaires. Les images externes sont autorisées uniquement depuis `images.unsplash.com`; les autres images restent embarquées dans le dépôt. Les cadres, objets et workers sont désactivés.
 
 ## Signalement
 
-Ne publiez pas de vulnérabilité exploitable dans une issue publique. Utilisez le signalement privé de vulnérabilité GitHub (onglet **Security**) lorsqu'il est disponible, ou contactez le mainteneur par un canal privé.
+Ne publie pas une vulnérabilité exploitable dans une issue publique. Utilise le signalement privé de vulnérabilité GitHub (onglet **Security**) lorsqu'il est disponible.
