@@ -113,12 +113,31 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero-panel.scene-image-failed .hero-image { opacity: 0; }
 @keyframes sceneFade { from { opacity: .7; } to { opacity: 1; } }
 .hero-overlay {
+  --scene-tint: transparent;
   position: absolute; z-index: -1; inset: 0;
   background:
     linear-gradient(90deg, rgba(4,10,21,.94) 0%, rgba(5,13,27,.84) 34%, rgba(5,12,24,.34) 68%, rgba(5,12,24,.06) 100%),
     linear-gradient(0deg, rgba(4,9,20,.50), transparent 53%),
     linear-gradient(0deg, var(--scene-tint,transparent), var(--scene-tint,transparent));
 }
+/* Scene colors are data-driven, not injected through inline style attributes. */
+.hero-panel[data-season="spring"][data-period="sunrise"] .hero-overlay { --scene-tint: rgba(246,180,136,.20); }
+.hero-panel[data-season="spring"][data-period="day"] .hero-overlay { --scene-tint: rgba(141,220,186,.07); }
+.hero-panel[data-season="spring"][data-period="sunset"] .hero-overlay { --scene-tint: rgba(236,133,126,.20); }
+.hero-panel[data-season="spring"][data-period="night"] .hero-overlay { --scene-tint: rgba(37,56,112,.40); }
+.hero-panel[data-season="summer"][data-period="sunrise"] .hero-overlay { --scene-tint: rgba(255,185,120,.20); }
+.hero-panel[data-season="summer"][data-period="day"] .hero-overlay { --scene-tint: rgba(255,223,140,.08); }
+.hero-panel[data-season="summer"][data-period="sunset"] .hero-overlay { --scene-tint: rgba(239,126,75,.22); }
+.hero-panel[data-season="summer"][data-period="night"] .hero-overlay { --scene-tint: rgba(30,53,105,.42); }
+.hero-panel[data-season="autumn"][data-period="sunrise"] .hero-overlay { --scene-tint: rgba(209,140,99,.24); }
+.hero-panel[data-season="autumn"][data-period="day"] .hero-overlay { --scene-tint: rgba(174,118,69,.14); }
+.hero-panel[data-season="autumn"][data-period="sunset"] .hero-overlay { --scene-tint: rgba(203,90,64,.27); }
+.hero-panel[data-season="autumn"][data-period="night"] .hero-overlay { --scene-tint: rgba(48,39,68,.45); }
+.hero-panel[data-season="winter"][data-period="sunrise"] .hero-overlay { --scene-tint: rgba(181,202,229,.23); }
+.hero-panel[data-season="winter"][data-period="day"] .hero-overlay { --scene-tint: rgba(175,213,233,.10); }
+.hero-panel[data-season="winter"][data-period="sunset"] .hero-overlay { --scene-tint: rgba(181,122,134,.20); }
+.hero-panel[data-season="winter"][data-period="night"] .hero-overlay { --scene-tint: rgba(24,43,78,.50); }
+
 .hero-content { position: relative; max-width: 690px; padding: 45px 48px; }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: #d7d0f7; font-size: 9px; font-weight: 850; letter-spacing: .22em; }
 .eyebrow i { width: 27px; height: 1px; background: #b7a4ff; }
@@ -188,6 +207,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .section-heading > span { min-width: 29px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); text-align: center; font-size: 9px; font-variant-numeric: tabular-nums; }
 .service-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .service-card {
+  --service-accent: #9b8cff;
   position: relative; min-width: 0; padding: 16px 15px 13px; overflow: hidden;
   border: 1px solid var(--line); border-radius: 16px;
   background: linear-gradient(145deg,var(--panel),var(--panel-strong));
@@ -195,6 +215,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .service-card::before { content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--service-accent); opacity:.82; }
+
+/* The configured palette is whitelisted in CSS so strict style-src needs no unsafe-inline. */
+.service-card[data-accent="#8b7bff"] { --service-accent: #8b7bff; }
+.service-card[data-accent="#65c7d7"] { --service-accent: #65c7d7; }
+.service-card[data-accent="#d68be8"] { --service-accent: #d68be8; }
+.service-card[data-accent="#579cf0"] { --service-accent: #579cf0; }
+.service-card[data-accent="#d5a65f"] { --service-accent: #d5a65f; }
+.service-card[data-accent="#7bc69d"] { --service-accent: #7bc69d; }
+.service-card[data-accent="#efa276"] { --service-accent: #efa276; }
+.service-card[data-accent="#62b9ee"] { --service-accent: #62b9ee; }
+.service-card[data-accent="#72c5a7"] { --service-accent: #72c5a7; }
+.service-card[data-accent="#65a9f4"] { --service-accent: #65a9f4; }
+.service-card[data-accent="#e7a364"] { --service-accent: #e7a364; }
+.service-card[data-accent="#6ac9ad"] { --service-accent: #6ac9ad; }
+.service-card[data-accent="#72c8d7"] { --service-accent: #72c8d7; }
+
 .service-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb,var(--service-accent) 48%,transparent); box-shadow: 0 14px 34px rgba(0,0,0,.14); }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
 .service-icon {
