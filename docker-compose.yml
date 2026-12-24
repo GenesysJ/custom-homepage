@@ -2,7 +2,7 @@ services:
   orbit-personal-cloud:
     build: .
     image: ghcr.io/genesysj/custom-homepage:latest
-    container_name: orbit-nas-portal
+    container_name: orbit-personal-cloud
     restart: unless-stopped
     networks:
       - orbit-offline
