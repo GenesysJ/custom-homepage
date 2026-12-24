@@ -1,22 +1,30 @@
-# Sécurité
+# Sécurité ORBIT
 
-- ORBIT est une interface de démonstration. Les cartes livrées sont fictives, portent le badge **DÉMO** et ne possèdent aucune URL de destination.
-- Ne stockez aucun mot de passe, jeton API, clé privée ou secret dans `config.js`.
-- Si des services réels sont ajoutés ultérieurement, leurs URL seront visibles dans le navigateur : n'y placez ni identifiant, ni mot de passe, ni jeton, ni URL signée.
-- Le masquage des cartes par rôle est seulement visuel ; il ne remplace jamais l'authentification d'une application réelle.
-- Un lancement direct avec `npm start` écoute sur `127.0.0.1` par défaut. Ne définissez `HOST=0.0.0.0` que si l'accès réseau est voulu et protégé.
-- Le conteneur Docker écoute sur toutes les interfaces à l'intérieur du conteneur. Compose publie le port sur `127.0.0.1` par défaut ; Render fournit son propre port via la variable `PORT`.
-- N'activez `TRUST_PROXY_HEADERS=true` que derrière un proxy authentifiant qui supprime les en-têtes client `X-Portal-Role` et `X-Portal-User`, puis les réinjecte à partir de l'identité authentifiée.
-- Lorsque cette option est activée, le conteneur ne doit pas être joignable directement par les clients. Utilisez un réseau privé derrière le proxy.
-- Le serveur Node sert HTTP. Sur Render, le TLS entrant est géré par la plateforme ; pour une autre plateforme, terminez TLS sur un reverse proxy.
+ORBIT est un **tableau de bord statique de liens**. Il ne se connecte pas aux API des applications, ne stocke pas de compte utilisateur et n'effectue aucun contrôle d'accès sur les services ciblés.
+
+## Points importants
+
+- Le catalogue `config.js` est envoyé au navigateur et ses URL sont visibles par les visiteurs du site.
+- Ne stocke jamais de mot de passe, clé API, jeton, cookie, secret ou URL signée dans `config.js`.
+- Les favoris, la langue et le thème sont stockés localement dans le navigateur ; ce ne sont pas des données privées ou synchronisées.
+- Masquer une catégorie ou ne pas afficher une carte n'est pas une mesure de sécurité.
+- Chaque application doit conserver son authentification propre. Utilise des mots de passe forts, MFA si disponible et des mises à jour régulières.
+- N'expose pas directement les interfaces d'administration sur Internet sans VPN ou reverse proxy authentifié.
+- Un lien `http://nas.local:PORT` ne devient pas privé ou sécurisé parce qu'il est affiché dans ORBIT ; il dépend du réseau depuis lequel le navigateur l'ouvre.
+
+## Politique de contenu
+
+La Content Security Policy des déploiements Render autorise uniquement les ressources de même origine, ainsi que les images chargées depuis `images.unsplash.com`. Les scripts et feuilles de style viennent du dépôt. Les autres origines d'images, objets embarqués, frames et workers ne sont pas autorisés.
+
+## Publication Render
+
+Render publie le dossier `dist/` en tant que Static Site. Le service ne possède pas de serveur Node actif, de conteneur Docker, de base de données, de disque persistant ou de secret d'environnement. Le fichier `render.yaml` définit aussi les en-têtes de sécurité.
+
+Cette architecture réduit la partie exécutée par l'hébergeur, mais **ne contourne pas une suspension ou une restriction de compte**. Consulte les règles Render et contacte leur support si le service ou le compte est suspendu.
 
 ## Contrôles automatisés
 
-- Les tests vérifient les en-têtes HTTP, les routes privées, les chemins d'assets et le rejet des en-têtes de rôle non fiables.
-- Le validateur contrôle les identifiants, catégories, rôles, couleurs, descriptions et URL. Une carte `demo: true` ne peut pas déclarer d'URL.
-- GitHub Actions exécute les vérifications et les tests à chaque modification prévue par les workflows du dépôt.
-- CodeQL analyse le JavaScript/TypeScript ; les résultats publiés dépendent de la configuration Code Scanning du dépôt.
-
-## Signalement
-
-Ne publiez pas de vulnérabilité exploitable dans une issue publique. Utilisez le signalement privé de vulnérabilité GitHub (onglet **Security**) lorsqu'il est disponible, ou contactez le mainteneur par un canal privé.
+- Validation du schéma des URL et rejet des identifiants intégrés ou paramètres sensibles courants.
+- Tests HTTP du serveur local et de ses en-têtes.
+- Build statique vérifiant que le code serveur, les fichiers de configuration de build et les secrets ne sont pas copiés dans `dist/`.
+- Tests de navigation, de catalogue et de ressources d'images.
