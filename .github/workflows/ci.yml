@@ -56,7 +56,8 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:18080/api/health
-          curl --fail --silent --output /dev/null http://127.0.0.1:18080/assets/landscapes/alpine-lake-morning.jpg
+          curl --fail --silent --output /dev/null http://127.0.0.1:18080/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg
+          curl --fail --silent --output /dev/null http://127.0.0.1:18080/assets/landscapes/Blue-purple-minimalist.png
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
