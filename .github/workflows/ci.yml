@@ -38,31 +38,39 @@ jobs:
           docker image save orbit-personal-cloud:test | gzip -1 > /tmp/orbit-image.tar.gz
           image_bytes="$(stat -c '%s' /tmp/orbit-image.tar.gz)"
           echo "Compressed Docker image size: $((image_bytes / 1024 / 1024)) MiB"
-          test "$image_bytes" -le 50000000
+          test "$image_bytes" -le 20000000
       - name: Docker runtime smoke test on an isolated network
         run: |
           docker network create --driver bridge --internal orbit-offline-test-net
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
             --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=1m,mode=1777 \
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
-            --memory 48m \
-            --memory-swap 48m \
-            --cpus 0.10 \
-            --cpu-shares 32 \
-            --pids-limit 16 \
+            --memory 32m \
+            --memory-swap 32m \
+            --cpus 0.05 \
+            --cpu-shares 16 \
+            --pids-limit 8 \
             --oom-score-adj 500 \
             -p 127.0.0.1:18080:10000 \
             orbit-personal-cloud:test
           trap 'docker rm --force orbit-personal-cloud-test >/dev/null 2>&1 || true; docker network rm orbit-offline-test-net >/dev/null 2>&1 || true' EXIT
+
           for attempt in $(seq 1 15); do
             if curl --fail --silent http://127.0.0.1:18080/api/health >/dev/null; then
               break
             fi
             sleep 1
           done
-          curl --fail --silent http://127.0.0.1:18080/api/health
+          curl --fail --silent http://127.0.0.1:18080/api/health | grep -F '"status":"ok"'
+          curl --fail --silent --output /dev/null http://127.0.0.1:18080/
+          headers="$(curl --fail --silent --head http://127.0.0.1:18080/)"
+          grep -iq "content-security-policy:.*img-src 'self'; connect-src 'self'" <<<"$headers"
+          grep -iq "x-content-type-options: nosniff" <<<"$headers"
+          grep -iq "x-frame-options: DENY" <<<"$headers"
+
           for asset in Colorful-Mountains-Landscape-Minimalist.jpg Blue-purple-minimalist.png; do
             url="http://127.0.0.1:18080/assets/landscapes/$asset"
             headers="$(curl --fail --silent --head "$url")"
@@ -71,94 +79,60 @@ jobs:
             test "$size" -gt 0
             test "$size" -le 2097152
           done
-          docker exec orbit-personal-cloud-test node -e '
-            const fs = require("node:fs");
-            const directory = "/app/assets/landscapes";
-            const files = fs.readdirSync(directory);
-            const sizes = files.map(file => fs.statSync(directory + "/" + file).size);
-            const total = sizes.reduce((sum, size) => sum + size, 0);
-            if (files.length !== 24 || files.some(file => !file.endsWith(".webp"))) {
-              throw new Error("Runtime must contain exactly 24 WebP images and no source JPG/PNG files");
-            }
-            if (total > 15 * 1024 * 1024 || Math.max(...sizes) > 2 * 1024 * 1024) {
-              throw new Error("Optimized gallery exceeds its image-size budget");
-            }
-            console.log("Optimized gallery: " + files.length + " WebP files, " + (total / 1024 / 1024).toFixed(2) + " MiB total");
+
+          docker exec orbit-personal-cloud-test sh -c '
+            set -eu
+            directory=/usr/share/nginx/html/assets/landscapes
+            count="$(find "$directory" -type f | wc -l)"
+            non_webp="$(find "$directory" -type f ! -name "*.webp" | wc -l)"
+            total_kb="$(du -sk "$directory" | cut -f1)"
+            test "$count" -eq 24
+            test "$non_webp" -eq 0
+            test "$total_kb" -le 15360
+            for file in "$directory"/*.webp; do
+              size="$(wc -c < "$file")"
+              test "$size" -le 2097152
+            done
+            echo "Optimized gallery: $count WebP files, $((total_kb / 1024)) MiB total"
+            test -x /usr/sbin/nginx
+            ! command -v node >/dev/null 2>&1
+            ! command -v npm >/dev/null 2>&1
+            ! command -v cwebp >/dev/null 2>&1
+            test "$(id -u)" = "10001"
           '
+
           seq 1 40 | xargs -P 4 -I {} curl --fail --silent --output /dev/null http://127.0.0.1:18080/
           docker exec orbit-personal-cloud-test wget -q -O /dev/null http://127.0.0.1:10000/api/health
+
           test "$(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)" = "true"
-          docker exec orbit-personal-cloud-test node -e '
-            const net = require("node:net");
-            const dgram = require("node:dgram");
-            const endpoints = [{host:"1.1.1.1",port:443},{host:"8.8.8.8",port:53},{host:"9.9.9.9",port:443}];
-            function expectTcpBlocked(endpoint) {
-              return new Promise((resolve, reject) => {
-                const socket = net.createConnection(endpoint);
-                let done = false;
-                const finish = (blocked, detail) => {
-                  if (done) return;
-                  done = true;
-                  socket.destroy();
-                  if (blocked) {
-                    console.log("TCP egress blocked to " + endpoint.host + ":" + endpoint.port + " (" + detail + ")");
-                    resolve();
-                  } else {
-                    reject(new Error("Unexpected outbound TCP connection to " + endpoint.host + ":" + endpoint.port));
-                  }
-                };
-                socket.setTimeout(1500, () => finish(true, "timeout"));
-                socket.once("connect", () => finish(false, "connected"));
-                socket.once("error", error => finish(true, error.code || "network error"));
-              });
-            }
-            function expectDnsBlocked() {
-              return new Promise((resolve, reject) => {
-                const socket = dgram.createSocket("udp4");
-                let done = false;
-                const finish = (blocked, detail) => {
-                  if (done) return;
-                  done = true;
-                  clearTimeout(timer);
-                  socket.close();
-                  if (blocked) {
-                    console.log("External DNS blocked (" + detail + ")");
-                    resolve();
-                  } else {
-                    reject(new Error("External DNS response unexpectedly received"));
-                  }
-                };
-                const timer = setTimeout(() => finish(true, "no response"), 1500);
-                socket.once("message", () => finish(false, "DNS response"));
-                socket.once("error", error => finish(true, error.code || "UDP error"));
-                const query = Buffer.from([0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,0x00,0x00,0x01,0x00,0x01]);
-                socket.send(query, 53, "8.8.8.8", error => {
-                  if (error) finish(true, error.code || "send blocked");
-                });
-              });
-            }
-            (async () => {
-              await Promise.all(endpoints.map(expectTcpBlocked));
-              await expectDnsBlocked();
-              console.log("Offline network check passed.");
-            })().catch(error => { console.error(error); process.exit(1); });
-          '
+          if docker exec orbit-personal-cloud-test wget -T 2 -q -O /dev/null http://1.1.1.1; then
+            echo "Unexpected outbound TCP connection succeeded"
+            exit 1
+          else
+            echo "Outbound TCP connectivity blocked as expected"
+          fi
+          if docker exec orbit-personal-cloud-test nslookup example.com 8.8.8.8 >/dev/null 2>&1; then
+            echo "Unexpected external DNS query succeeded"
+            exit 1
+          else
+            echo "External DNS connectivity blocked as expected"
+          fi
+
           test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
-          test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "50331648"
-          test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "50331648"
-          test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "100000000"
-          test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "32"
-          test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "16"
-          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
-          docker exec orbit-personal-cloud-test node -e '
-            const fs = require("node:fs");
-            if (!fs.existsSync("/usr/local/bin/node")) throw new Error("Node runtime missing");
-            if (fs.existsSync("/usr/local/lib/node_modules/npm") || fs.existsSync("/usr/local/bin/npm")) throw new Error("npm must not ship in the runtime image");
-            if (fs.existsSync("/usr/bin/cwebp")) throw new Error("image optimizer must not ship in the runtime image");
-            console.log("Minimal runtime verified: Node " + process.version + ", no npm or image build tools.");
-            const current = Number(fs.readFileSync("/sys/fs/cgroup/memory.current", "utf8"));
-            if (current > 40 * 1024 * 1024) throw new Error("Runtime memory use exceeded 40 MiB: " + current);
-            console.log("Memory after request burst: " + (current / 1024 / 1024).toFixed(2) + " MiB");
+          test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "33554432"
+          test "$(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)" = "33554432"
+          test "$(docker inspect --format='{{.HostConfig.NanoCpus}}' orbit-personal-cloud-test)" = "50000000"
+          test "$(docker inspect --format='{{.HostConfig.CpuShares}}' orbit-personal-cloud-test)" = "16"
+          test "$(docker inspect --format='{{.HostConfig.PidsLimit}}' orbit-personal-cloud-test)" = "8"
+          test "$(docker inspect --format='{{.HostConfig.ReadonlyRootfs}}' orbit-personal-cloud-test)" = "true"
+          docker exec orbit-personal-cloud-test sh -c '
+            memory_file=/sys/fs/cgroup/memory.current
+            if [ ! -r "$memory_file" ]; then
+              memory_file=/sys/fs/cgroup/memory/memory.usage_in_bytes
+            fi
+            memory_bytes="$(cat "$memory_file")"
+            test "$memory_bytes" -le 25165824
+            echo "Runtime cgroup memory: $((memory_bytes / 1024 / 1024)) MiB"
           '
           test "$(docker inspect --format='{{.HostConfig.OomScoreAdj}}' orbit-personal-cloud-test)" = "500"
           docker stats --no-stream --format 'Low-resource sample after 40 requests: CPU={{.CPUPerc}} MEM={{.MemUsage}} PIDS={{.PIDs}}' orbit-personal-cloud-test
