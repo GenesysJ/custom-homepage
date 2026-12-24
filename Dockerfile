@@ -3,7 +3,7 @@ ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 NODE_OPTIONS=--max-old-space-size
 WORKDIR /app
 
 # Keep the runtime image limited to files the server actually needs.
-COPY --chown=node:node server.js index.html app.js config.js styles.css ./
+COPY --chown=node:node server.js index.html app.js config.js seasonal.js styles.css ./
 COPY --chown=node:node assets/ ./assets/
 
 USER node
