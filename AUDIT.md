@@ -16,7 +16,7 @@
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
 - Limites CPU (0,05 vCPU), mémoire (32 Mio sans swap), processus (8), connexions Nginx (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
-- Réseau bridge Docker `internal: true` : aucun accès sortant ni route vers Internet. Le port publié reste accessible en entrée.
+- Bridge Docker sans masquerading IP (`enable_ip_masquerade=false`) et DNS sinkhole `192.0.2.1` : pas de NAT ni de résolution externe, mais le port publié reste accessible depuis l'hôte.
 - Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
 - Seuls les 24 WebP optimisés (largeur maximale 1 920 px) sont inclus dans l'image ; les originaux ne sont pas copiés dans la couche runtime.
 
@@ -33,7 +33,7 @@
 
 - Vérification syntaxique Node.js et validation du catalogue.
 - Tests HTTP, en-têtes de sécurité, routes, signatures des sources JPG/PNG et budget du catalogue WebP runtime.
-- Construction Docker, budget image compressée, smoke test sous limites strictes et test TCP/UDP/DNS négatif sur réseau interne.
+- Construction Docker, budget image compressée, smoke test sous limites strictes et test TCP/DNS négatif sur bridge sans NAT.
 - Validation Docker Compose.
 - CodeQL sur JavaScript.
 - OpenSSF Scorecard pour évaluer la sécurité de la chaîne d'approvisionnement.
