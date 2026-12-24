@@ -1,6 +1,7 @@
 services:
   orbit-personal-cloud:
     build: .
+    # latest is the default update channel; override ORBIT_IMAGE_TAG to pin or roll back.
     image: ghcr.io/genesysj/custom-homepage:${ORBIT_IMAGE_TAG:-latest}
     container_name: orbit-personal-cloud
     restart: unless-stopped
