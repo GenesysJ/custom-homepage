@@ -223,6 +223,10 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
   invalidProtocol.services[0].url = "file:///etc/passwd";
   assert.ok(validateCatalog(invalidProtocol).some(error => error.includes("HTTP or HTTPS")));
 
+  const tokenFragment = clone();
+  tokenFragment.services[0].url = "https://example.com/#access_token=do-not-store";
+  assert.ok(validateCatalog(tokenFragment).some(error => error.includes("fragments")));
+
 
 });
 
