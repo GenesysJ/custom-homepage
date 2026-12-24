@@ -334,6 +334,7 @@ function applyScene(season, period, variant) {
   const source = seasonal.sceneSource(variant);
   const creditText = t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
   setText("#sceneCredit", creditText);
+  const credit = $("#sceneCredit");
   credit.title = creditText;
   credit.setAttribute("aria-label", creditText);
   credit.removeAttribute("href");
