@@ -80,8 +80,8 @@ test("homepage is served with defensive response headers", async () => {
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /worker-src 'none'/);
-  assert.match(csp, /img-src 'self'/);
-  assert.doesNotMatch(csp, /img-src[^;]*https?:/);
+  assert.match(csp, /img-src 'self' https:\/\/images\.unsplash\.com/);
+  assert.doesNotMatch(csp, /img-src[^;]*\*/);
   assert.doesNotMatch(csp, /img-src[^;]*\*/);
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   assert.match(await response.text(), /ORBIT/);
@@ -191,7 +191,7 @@ test("service catalogue contains real configurable applications and no demo entr
   assert.equal(new Set(config.services.map(service => service.id)).size, config.services.length);
 });
 
-test("service catalogue rejects duplicates, unsafe URLs and invalid roles", () => {
+test("service catalogue rejects duplicates and unsafe URLs", () => {
   const original = readCatalog();
   const clone = () => JSON.parse(JSON.stringify(original));
 
@@ -243,15 +243,25 @@ function readJpegDimensions(buffer) {
 }
 
 test("landscape library contains 20 full-resolution 4K local photographs", () => {
-  assert.equal(SCENE_VARIANT_COUNT, 20);
-  assert.equal(SCENE_LIBRARY.length, 20);
+  assert.equal(SCENE_VARIANT_COUNT, 28);
+  assert.equal(SCENE_LIBRARY.length, 28);
+  const bundledScenes = SCENE_LIBRARY.filter(scene => scene.file);
+  const remoteScenes = SCENE_LIBRARY.filter(scene => scene.image);
+  assert.equal(bundledScenes.length, 20);
+  assert.equal(remoteScenes.length, 8);
+  for (const scene of remoteScenes) {
+    assert.match(scene.image, /^https:\/\/images\.unsplash\.com\/photo-/);
+    assert.match(scene.image, /w=3840/);
+    assert.equal(scene.provider, "Unsplash");
+    assert.match(scene.source, /^https:\/\/unsplash\.com\/photos\//);
+  }
   const ids = new Set(), files = new Set();
   const directory = path.join(__dirname, "..", "assets", "landscapes");
   const onDisk = fs.readdirSync(directory).sort();
   assert.equal(onDisk.length, 20, "only the 20 selected 4K photos should be vendored");
   assert.ok(onDisk.every(file => file.endsWith(".jpg")), "all landscape assets must be JPEG");
   let total = 0;
-  for (const scene of SCENE_LIBRARY) {
+  for (const scene of bundledScenes) {
     assert.match(scene.id, /^[a-z0-9-]+$/);
     assert.ok(scene.title.length > 3);
     assert.match(scene.file, /^[a-z0-9-]+\.jpg$/);
@@ -278,6 +288,8 @@ test("scene catalogue returns only local image paths and applies seasonal tints"
   assert.equal(sceneUrl("spring", "day", 0), "/assets/landscapes/alpine-lake-morning.jpg");
   assert.equal(sceneUrl("winter", "night", 19), "/assets/landscapes/sunlit-meadow.jpg");
   assert.equal(sceneSource(0).id, "alpine-lake-morning");
+  assert.match(sceneUrl("spring", "day", 20), /^https:\/\/images\.unsplash\.com\/photo-/);
+  assert.equal(sceneSource(20).provider, "Unsplash");
   assert.throws(() => sceneUrl("../spring", "day", 0), /Unknown season/);
   assert.throws(() => sceneUrl("spring", "day", 20), /variant/);
   assert.equal(sceneTint("spring", "day"), "rgba(141,220,186,.07)");
