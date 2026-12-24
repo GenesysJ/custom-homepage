@@ -288,6 +288,10 @@ test("homepage frontend has no external image, font or network-fetch dependency"
   const nginxConfig = fs.readFileSync(path.join(__dirname, "..", "nginx.conf"), "utf8");
   const nginxHeaders = fs.readFileSync(path.join(__dirname, "..", "nginx-security-headers.conf"), "utf8");
   assert.ok(nginxConfig.includes("worker_processes 1;"));
+  assert.ok(nginxConfig.includes("location ~* ^/assets/landscapes/"));
+  assert.ok(nginxConfig.includes("rewrite ^/assets/landscapes/"));
+  assert.ok(nginxConfig.includes("location /assets/ {"));
+  assert.ok(!nginxConfig.includes("location ^~ /assets/"));
   assert.ok(nginxConfig.includes("worker_connections 16;"));
   assert.ok(nginxConfig.includes("access_log off;"));
   assert.ok(nginxConfig.includes("keepalive_timeout 2s;"));
