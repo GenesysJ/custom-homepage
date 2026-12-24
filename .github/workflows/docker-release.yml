@@ -5,7 +5,7 @@ on:
     branches:
       - main
     tags:
-      - "v*"
+      - "**"
 
 permissions:
   contents: read
@@ -40,9 +40,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/genesysj/custom-homepage
+          flavor: latest=false
           tags: |
             type=ref,event=tag
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest
+            type=sha,format=long,prefix=sha-
           labels: |
             org.opencontainers.image.title=ORBIT Personal Cloud
             org.opencontainers.image.description=Premium bilingual dashboard for self-hosted applications
@@ -68,5 +70,5 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          provenance: true
+          provenance: mode=max
           sbom: true
