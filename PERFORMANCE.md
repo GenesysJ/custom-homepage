@@ -1,29 +1,25 @@
-# ORBIT — performances et déploiement
+# ORBIT — performances
 
-ORBIT est un petit frontend statique. La page n'interroge pas les applications en arrière-plan et ne fait aucun polling.
+ORBIT est un petit portail Node.js sans framework. Il ne consulte pas les applications en arrière-plan et ne fait aucun polling.
 
-## Utilisation courante
+## Utilisation
 
-- Une feuille CSS, un script principal, le catalogue et le sélecteur de scènes sont chargés au démarrage.
-- Les recherches, filtres, tris, favoris, préférences et traductions sont calculés dans le navigateur.
+- Les recherches, catégories, tris, favoris, préférences et traductions sont gérés côté navigateur.
 - Une seule image de paysage est utilisée à la fois dans la bannière.
-- Les 20 photos locales sont servies depuis le site ; les 8 scènes Unsplash sont chargées depuis leur CDN uniquement lorsqu'elles sont sélectionnées.
+- Les 20 photos locales sont servies depuis le conteneur.
+- Les 8 scènes Unsplash sont chargées directement par le navigateur, avec srcset 1280 / 1920 / 3840 pour adapter la définition à l'écran.
+- En cas d'échec d'une image distante, ORBIT bascule sur une photo locale.
 - Aucun appel périodique ni requête de statut n'est envoyé aux applications.
 
-## Render Static Site
+## Docker
 
-Le site est construit par `npm run build` puis le dossier `dist/` est publié sur le CDN de Render. Il n'y a pas de serveur Node maintenu en mémoire, de conteneur, de worker, de base de données ou de disque persistant pour cette variante.
-
-La taille du dépôt et du dossier publié dépend principalement des 20 photographies locales. Les images Unsplash sont demandées au maximum en 3 840 px de large ; le CDN ne peut pas créer des détails au-delà de la résolution source.
-
-## Installation locale / Docker
-
-Le serveur Node et Docker restent présents pour un hébergement personnel. Le mode Docker Compose limite volontairement les ressources du conteneur et publie le port hôte `8088` vers `10000` à l'intérieur du conteneur.
+Le conteneur est volontairement limité à 0,25 vCPU, 64 Mio de mémoire et 32 processus dans Docker Compose. Il tourne en utilisateur non-root et utilise un système de fichiers en lecture seule. Ces limites peuvent être adaptées à l'hôte, mais le portail est conçu pour rester léger.
 
 ```bash
-npm run check
-npm test
 docker compose up -d --build
+docker stats orbit-personal-cloud
 ```
 
-Les plafonds Docker locaux ne s'appliquent pas au Static Site Render. Le navigateur du visiteur et l'accès réseau à son NAS déterminent la vitesse réelle d'ouverture des liens vers les applications.
+## Image publiée
+
+GitHub Actions construit des images multiarchitecture `linux/amd64` et `linux/arm64` et publie le tag `latest` après la validation de la branche principale, ainsi que les tags versionnés `v*`. La construction embarque la galerie locale et n'a pas besoin d'un volume persistant.
