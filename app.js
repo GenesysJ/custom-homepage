@@ -163,7 +163,7 @@ function listServices() {
 function createCard(service) {
   const card = document.createElement("article");
   card.className = "service-card";
-  card.style.setProperty("--service-accent", /^#[0-9a-f]{6}$/i.test(service.accent || "") ? service.accent : "#9b8cff");
+  card.dataset.accent = /^#[0-9a-f]{6}$/i.test(service.accent || "") ? service.accent.toLowerCase() : "#9b8cff";
 
   const top = document.createElement("div");
   top.className = "card-top";
@@ -329,7 +329,8 @@ function applyScene(season, period, variant) {
     hero.classList.remove("scene-arrive");
     requestAnimationFrame(() => hero.classList.add("scene-arrive"));
   }
-  panel.style.setProperty("--scene-tint", seasonal.sceneTint(season, period));
+  panel.dataset.season = season;
+  panel.dataset.period = period;
 
   const source = seasonal.sceneSource(variant);
   const creditText = t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
@@ -383,7 +384,38 @@ function stepScene(direction) {
   refreshScene();
 }
 
+let uiRefreshTimer = null;
+
+function stopUiRefresh() {
+  if (uiRefreshTimer !== null) clearTimeout(uiRefreshTimer);
+  uiRefreshTimer = null;
+}
+
+function scheduleUiRefresh() {
+  stopUiRefresh();
+  if (document.visibilityState === "hidden") return;
+
+  // Align the clock to minute boundaries and sleep while this tab is in the background.
+  const delay = 60000 - (Date.now() % 60000);
+  uiRefreshTimer = setTimeout(() => {
+    uiRefreshTimer = null;
+    refreshScene();
+    greeting();
+    scheduleUiRefresh();
+  }, delay);
+}
+
 function bind() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      stopUiRefresh();
+      return;
+    }
+    refreshScene();
+    greeting();
+    scheduleUiRefresh();
+  });
+
   all(".nav-link").forEach(button => button.addEventListener("click", () => {
     view = button.dataset.view;
     category = "all";
@@ -448,7 +480,7 @@ function init() {
   bind();
   greeting();
   refreshScene(true);
-  setInterval(() => { refreshScene(); greeting(); }, 60000);
+  scheduleUiRefresh();
   render();
 }
 
