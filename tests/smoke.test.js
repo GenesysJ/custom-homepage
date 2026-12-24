@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, after } = require("node:test");
-const { createServer, getListenHost, normalizeName } = require("../server");
+const { createServer, getListenHost } = require("../server");
 const { validateCatalog, readCatalog } = require("../scripts/validate-services");
 const { seasonAt, periodAt, sceneUrl, sceneTint, sceneSource, chooseSceneVariant, SCENE_LIBRARY, SCENE_VARIANT_COUNT } = require("../seasonal");
 
@@ -23,10 +23,7 @@ async function close(instance) {
 }
 
 before(async () => {
-  server = createServer({
-    TRUST_PROXY_HEADERS: "false",
-    PORTAL_DEFAULT_USER: "Test User"
-  });
+  server = createServer();
   origin = await listen(server);
 });
 
@@ -136,42 +133,9 @@ test("asset paths are allow-listed and server source is not exposed", async () =
   assert.equal((await fetch(origin + "/assets/invalid.txt")).status, 404);
 });
 
-test("untrusted request headers cannot grant an admin session", async () => {
-  const response = await fetch(origin + "/api/session", {
-    headers: { "X-Portal-Role": "admin", "X-Portal-User": "Injected Admin" }
-  });
-  assert.deepEqual(await response.json(), { role: "user", name: "Test User" });
-});
-
-test("trusted proxy names are normalized and limited", async () => {
-  const trusted = createServer({
-    TRUST_PROXY_HEADERS: "true",
-    PORTAL_DEFAULT_USER: "fallback"
-  });
-  const trustedOrigin = await listen(trusted);
-  try {
-    const response = await fetch(trustedOrigin + "/api/session", {
-      headers: { "X-Portal-Role": "admin", "X-Portal-User": "  NAS Admin  " }
-    });
-    assert.deepEqual(await response.json(), { role: "admin", name: "NAS Admin" });
-    assert.equal(normalizeName("  NAS\n Admin\u0000 "), "NAS Admin");
-  } finally {
-    await close(trusted);
-  }
-});
-
-test("default display name is sanitized when configured by environment", async () => {
-  const configured = createServer({
-    TRUST_PROXY_HEADERS: "false",
-    PORTAL_DEFAULT_USER: "  NAS\n Admin\u0000 "
-  });
-  const configuredOrigin = await listen(configured);
-  try {
-    const response = await fetch(configuredOrigin + "/api/session");
-    assert.deepEqual(await response.json(), { role: "user", name: "NAS Admin" });
-  } finally {
-    await close(configured);
-  }
+test("unused session route is not exposed", async () => {
+  const response = await fetch(origin + "/api/session");
+  assert.equal(response.status, 404);
 });
 
 test("non-read methods are rejected", async () => {
