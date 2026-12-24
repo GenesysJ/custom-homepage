@@ -30,7 +30,7 @@ jobs:
       - name: Syntax checks
         run: npm run check
       - name: Scheduled updater shell syntax
-        run: sh -n scripts/update-orbit.sh tests/update-script.test.sh
+        run: sh -n scripts/update-orbit.sh && sh -n tests/update-script.test.sh
       - name: Scheduled updater and rollback tests
         run: sh tests/update-script.test.sh
       - name: Unit and HTTP tests
