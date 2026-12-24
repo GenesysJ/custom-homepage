@@ -320,30 +320,10 @@ function applyScene(season, period, variant) {
   const panel = $("#heroPanel");
   const sceneKey = season + "-" + period + "-" + variant;
   if (hero.dataset.scene !== sceneKey) {
-    const source = seasonal.sceneSource(variant);
-    hero.onerror = () => {
-      if (source.image && !hero.dataset.fallbackUsed) {
-        hero.dataset.fallbackUsed = "true";
-        hero.removeAttribute("srcset");
-        hero.removeAttribute("sizes");
-        hero.src = "/assets/landscapes/Colorful-Mountains-Landscape-Minimalist.jpg";
-        return;
-      }
-      panel.classList.add("scene-image-failed");
-    };
-    hero.onload = () => {
-      delete hero.dataset.fallbackUsed;
-      panel.classList.remove("scene-image-failed");
-    };
-    if (source.image) {
-      const medium = source.image.replace("w=1920", "w=1280");
-      const small = source.image.replace("w=1920", "w=960");
-      hero.srcset = small + " 960w, " + medium + " 1280w, " + source.image + " 1920w";
-      hero.sizes = "100vw";
-    } else {
-      hero.removeAttribute("srcset");
-      hero.removeAttribute("sizes");
-    }
+    hero.onerror = () => panel.classList.add("scene-image-failed");
+    hero.onload = () => panel.classList.remove("scene-image-failed");
+    hero.removeAttribute("srcset");
+    hero.removeAttribute("sizes");
     hero.src = seasonal.sceneUrl(season, period, variant);
     hero.dataset.scene = sceneKey;
     hero.classList.remove("scene-arrive");
@@ -352,25 +332,14 @@ function applyScene(season, period, variant) {
   panel.style.setProperty("--scene-tint", seasonal.sceneTint(season, period));
 
   const source = seasonal.sceneSource(variant);
-  const credit = $("#sceneCredit");
-  const hasVerifiedSource = typeof source.source === "string" && /^https:\/\//.test(source.source) && typeof source.author === "string";
-  const creditText = hasVerifiedSource
-    ? t("photoCredit") + " : " + source.title + " — " + source.author + " · " + source.provider
-    : t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
+  const creditText = t("photoCredit") + " : " + source.title + " · " + t("localPhotoCredit");
   setText("#sceneCredit", creditText);
   credit.title = creditText;
   credit.setAttribute("aria-label", creditText);
-  if (hasVerifiedSource) {
-    credit.href = source.source;
-    credit.target = "_blank";
-    credit.rel = "noopener noreferrer";
-    credit.removeAttribute("aria-disabled");
-  } else {
-    credit.removeAttribute("href");
-    credit.removeAttribute("target");
-    credit.removeAttribute("rel");
-    credit.setAttribute("aria-disabled", "true");
-  }
+  credit.removeAttribute("href");
+  credit.removeAttribute("target");
+  credit.removeAttribute("rel");
+  credit.setAttribute("aria-disabled", "true");
   setText("#sceneIcon", sceneEmoji[period]);
   setText("#scenePeriod", sceneLabels[lang][period]);
   setText("#sceneSeason", sceneLabels[lang][season]);
