@@ -76,7 +76,7 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
   assert.ok(dockerfile.includes("FROM alpine:3.23@"));
-  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-e\",\"/dev/stderr\",\"-g\",\"daemon off;\"]"));
+  assert.ok(dockerfile.includes("CMD [\"nginx\",\"-e\",\"stderr\",\"-g\",\"daemon off;\"]"));
   assert.ok(dockerfile.includes("--interval=10m"));
   assert.ok(compose.includes("tmpfs:"));
   assert.ok(compose.includes("size=1m,mode=1777"));
