@@ -7,7 +7,7 @@ window.ORBIT_CONFIG = {
   serviceCatalogVersion: 3,
   // Tailscale Serve's MagicDNS hostname is reused for every service link.
   // Override this value only when a service is hosted on another tailnet device.
-  nasHost: window.location.hostname || "nas.local",
+  nasHost: (window.location && window.location.hostname) || "nas.local",
   seasonalBackgrounds: {
     enabled: true,
     hemisphere: "north"
