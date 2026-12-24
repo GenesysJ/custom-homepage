@@ -8,8 +8,8 @@ services:
     networks:
       - orbit-offline
     ports:
-      # Host access stays on loopback by default; expose to LAN only behind firewall rules.
-      - "${ORBIT_BIND_ADDRESS:-127.0.0.1}:8088:10000"
+      # Tailscale Serve proxies to this loopback-only port; never publish on the LAN.
+      - "127.0.0.1:8088:10000"
     environment:
       PORT: "10000"
       HOST: "0.0.0.0"
@@ -28,6 +28,11 @@ services:
     read_only: true
     cap_drop:
       - ALL
+    # Used only by the startup entrypoint to delete default routes and drop to UID 10001.
+    cap_add:
+      - NET_ADMIN
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     logging:
@@ -39,7 +44,8 @@ services:
 networks:
   orbit-offline:
     driver: bridge
-    # No default gateway or route to external network interfaces.
-    internal: true
+    # Defense in depth: no NAT and no container-to-container communication.
+    # The entrypoint also removes all IPv4/IPv6 default routes before Nginx starts.
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.enable_icc: "false"
