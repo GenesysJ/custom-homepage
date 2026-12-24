@@ -106,8 +106,8 @@ test("homepage is served with defensive response headers", async () => {
   assert.doesNotMatch(csp, /img-src[^;]*data:/);
   const pageHtml = await response.text();
   assert.match(pageHtml, /ORBIT/);
-  assert.match(pageHtml, /assets\\/favicon\\.svg/);
-  assert.doesNotMatch(pageHtml, /unsplash|fonts\\.googleapis|cdnjs|jsdelivr/i);
+  assert.ok(pageHtml.includes('href="/assets/favicon.svg"'));
+  assert.ok(!/unsplash|fonts\.googleapis|cdnjs|jsdelivr/i.test(pageHtml));
   const frontend = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   assert.doesNotMatch(frontend, /\.style(?:\.setProperty|\.cssText)/);
 });
