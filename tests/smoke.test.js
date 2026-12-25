@@ -72,6 +72,7 @@ test("Docker deployment defines conservative resource ceilings", () => {
   assert.ok(compose.includes("memswap_limit: 32m"));
   assert.ok(compose.includes("pids_limit: 8"));
   assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
+  assert.ok(compose.includes("internal: true"));
   assert.ok(compose.includes("dns: [192.0.2.1]"));
   assert.ok(compose.includes("oom_score_adj: 500"));
   assert.ok(dockerfile.includes("RUN apk add --no-cache nginx"));
@@ -222,8 +223,12 @@ test("service catalogue rejects duplicates and unsafe URLs", () => {
   assert.ok(validateCatalog(invalidProtocol).some(error => error.includes("HTTP or HTTPS")));
 
   const tokenFragment = clone();
-  tokenFragment.services[0].url = "https://example.com/#access_token=do-not-store";
+  tokenFragment.services[0].url = "https://" + original.nasHost + "/#access_token=do-not-store";
   assert.ok(validateCatalog(tokenFragment).some(error => error.includes("fragments")));
+
+  const externalHost = clone();
+  externalHost.services[0].url = "https://example.com:8443/";
+  assert.ok(validateCatalog(externalHost).some(error => error.includes("host must match")));
 
 
 });
@@ -316,18 +321,15 @@ test("Docker Compose blocks outbound NAT and external DNS", () => {
   assert.ok(compose.includes('"127.0.0.1:8088:10000"'));
   assert.ok(compose.includes('com.docker.network.bridge.enable_ip_masquerade: "false"'));
   assert.ok(compose.includes('com.docker.network.bridge.enable_icc: "false"'));
-  assert.ok(!compose.includes("ORBIT_BIND_ADDRESS"));
-  assert.ok(!compose.includes("internal: true"));
-  assert.ok(compose.includes("NET_ADMIN"));
-  assert.ok(compose.includes("SETUID"));
-  assert.ok(compose.includes("SETGID"));
+  assert.ok(compose.includes("internal: true"));
+  assert.ok(!compose.includes("NET_ADMIN"));
+  assert.ok(!compose.includes("SETUID"));
+  assert.ok(!compose.includes("SETGID"));
   const dockerfile = fs.readFileSync(path.join(__dirname, "..", "Dockerfile"), "utf8");
-  const entrypoint = fs.readFileSync(path.join(__dirname, "..", "docker", "orbit-entrypoint.sh"), "utf8");
-  assert.ok(dockerfile.includes("iproute2 su-exec"));
-  assert.ok(dockerfile.includes("orbit-entrypoint"));
-  assert.ok(entrypoint.includes("ip -4 route del default"));
-  assert.ok(entrypoint.includes("ip -6 route del default"));
-  assert.ok(entrypoint.includes("su-exec 10001:10001"));
+  assert.ok(!dockerfile.includes("iproute2"));
+  assert.ok(!dockerfile.includes("su-exec"));
+  assert.ok(!dockerfile.includes("orbit-entrypoint"));
+  assert.ok(dockerfile.includes("USER 10001:10001"));
 });
 
 
