@@ -12,11 +12,11 @@
 
 ## Docker
 
-- Image Alpine avec Nginx, iproute2 et su-exec ; aucun runtime Node/npm. Nginx s'exécute sous UID 10001 après l'entrypoint de démarrage.
+- Image Alpine avec Nginx uniquement côté runtime ; aucun runtime Node/npm ni outil réseau. Nginx démarre directement sous UID/GID 10001.
 - Système de fichiers en lecture seule, capacités supprimées, `no-new-privileges`.
 - Limites CPU (0,05 vCPU), mémoire (32 Mio sans swap), processus (8), connexions Nginx (16) et logs.
 - Port interne 10000, port hôte 8088 lié à localhost par défaut.
-- L'entrypoint utilise temporairement `NET_ADMIN`, `SETUID` et `SETGID` pour supprimer toutes les routes par défaut IPv4/IPv6, puis abandonne ses capacités et lance Nginx sous UID 10001 ; le bridge désactive NAT et communication inter-conteneurs (`enable_ip_masquerade=false`, `enable_icc=false`). Le DNS pointe vers un sinkhole non routable.
+- Le réseau Docker est `internal: true`, sans passerelle externe ; NAT et communication inter-conteneurs sont désactivés (`enable_ip_masquerade=false`, `enable_icc=false`). Le conteneur démarre directement sous UID/GID 10001 avec `cap_drop: ALL` et sans capacité ajoutée. Le DNS pointe vers un sinkhole non routable.
 - Port publié exclusivement sur `127.0.0.1:8088`, relayé par Tailscale Serve dans le tailnet en HTTPS ; aucun binding sur l'interface LAN.
 - Les images et connexions navigateur sont limitées à `self` par la CSP ; aucun CDN ni préconnexion externe.
 - Seuls les 24 WebP optimisés (largeur maximale 1 920 px) sont inclus dans l'image ; les originaux ne sont pas copiés dans la couche runtime.
@@ -35,7 +35,7 @@
 
 - Vérification syntaxique Node.js et validation du catalogue.
 - Tests HTTP, en-têtes de sécurité, routes, signatures des sources JPG/PNG et budget du catalogue WebP runtime.
-- Construction Docker, budget image compressée, smoke test sous limites strictes, vérification des routes IPv4/IPv6 supprimées et test TCP/DNS négatif.
+- Construction Docker, budget image compressée, smoke test sous limites strictes, vérification du réseau Docker interne et tests TCP/DNS négatifs.
 - Validation Docker Compose.
 - CodeQL sur JavaScript.
 - OpenSSF Scorecard pour évaluer la sécurité de la chaîne d'approvisionnement.
