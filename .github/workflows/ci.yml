@@ -45,7 +45,7 @@ jobs:
           test "$image_bytes" -le 20000000
       - name: Docker runtime smoke test on an isolated network
         run: |
-          docker network create --driver bridge --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.enable_icc=false orbit-offline-test-net
+          docker network create --driver bridge --internal --opt com.docker.network.bridge.enable_ip_masquerade=false --opt com.docker.network.bridge.enable_icc=false orbit-offline-test-net
           echo "Docker bridge options: $(docker network inspect --format='{{json .Options}}' orbit-offline-test-net)"
           docker run -d --name orbit-personal-cloud-test \
             --network orbit-offline-test-net \
@@ -53,9 +53,7 @@ jobs:
             --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=1m,mode=1777 \
             --cap-drop ALL \
-            --cap-add NET_ADMIN \
-            --cap-add SETUID \
-            --cap-add SETGID \
+            --user 10001:10001 \
             --security-opt no-new-privileges:true \
             --memory 32m \
             --memory-swap 32m \
@@ -100,8 +98,6 @@ jobs:
 
           docker exec orbit-personal-cloud-test sh -c '
             set -eu
-            ! ip -4 route show default | grep -q .
-            ! ip -6 route show default | grep -q .
             grep -Eq '^Uid:[[:space:]]+10001[[:space:]]' /proc/1/status
             grep -Eq '^CapEff:[[:space:]]+0+$' /proc/1/status
             directory=/usr/share/nginx/html/assets/landscapes
@@ -131,6 +127,8 @@ jobs:
           echo "Container DNS: $(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{json .HostConfig.Dns}}' orbit-personal-cloud-test)" = '["192.0.2.1"]'
 
+          echo "Internal network: $(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)"
+          test "$(docker network inspect --format='{{.Internal}}' orbit-offline-test-net)" = "true"
           echo "Masquerade option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)"
           test "$(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_ip_masquerade"}}' orbit-offline-test-net)" = "false"
           echo "Inter-container communication option: $(docker network inspect --format='{{index .Options "com.docker.network.bridge.enable_icc"}}' orbit-offline-test-net)"
@@ -155,9 +153,9 @@ jobs:
           fi
 
           echo "Container Config.User: $(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)"
-          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "root"
+          test "$(docker inspect --format='{{.Config.User}}' orbit-personal-cloud-test)" = "10001:10001"
           echo "Container CapAdd: $(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)"
-          test "$(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)" = '["CAP_NET_ADMIN","CAP_SETGID","CAP_SETUID"]'
+          test "$(docker inspect --format='{{json .HostConfig.CapAdd}}' orbit-personal-cloud-test)" = "null"
           echo "Container memory limit: $(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)"
           test "$(docker inspect --format='{{.HostConfig.Memory}}' orbit-personal-cloud-test)" = "33554432"
           echo "Container memory+swap limit: $(docker inspect --format='{{.HostConfig.MemorySwap}}' orbit-personal-cloud-test)"
