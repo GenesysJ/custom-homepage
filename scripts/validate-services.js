@@ -144,6 +144,9 @@ function validateCatalog(config) {
       if (!["http:", "https:"].includes(parsed.protocol)) {
         add(prefix + ".url must use HTTP or HTTPS.");
       }
+      if (parsed.hostname.toLowerCase() !== config.nasHost.toLowerCase()) {
+        add(prefix + ".url host must match the configured nasHost; external destinations are not allowed.");
+      }
       if (parsed.username || parsed.password) {
         add(prefix + ".url must not contain embedded credentials.");
       }
