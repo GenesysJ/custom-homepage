@@ -15,7 +15,7 @@ ORBIT est une page d'accueil bilingue (français / anglais), conçue pour un NAS
 - Recherche, catégories, tri alphabétique et favoris enregistrés dans le navigateur.
 - Thèmes clair et sombre, interface mobile et raccourci clavier `Ctrl/⌘ + K`.
 - Galerie de 24 paysages conservés dans Git, optimisés en WebP au build. Favicon SVG, icônes Unicode et styles sont locaux : aucun CDN, police distante, logo distant ou tracking.
-- Nginx statique minimal en production, sans dépendance d'exécution ni appels réseau sortants. Le conteneur supprime ses routes IPv4/IPv6 par défaut avant de lancer Nginx.
+- Nginx statique minimal en production, sans dépendance d'exécution ni appels réseau sortants. Le conteneur utilise un réseau Docker `internal: true` et démarre directement sans privilèges sous UID 10001.
 - Port Docker lié exclusivement à `127.0.0.1`, publié dans le tailnet par Tailscale Serve (HTTPS). Aucun port ORBIT n'est exposé au LAN ou à Internet.
 
 ORBIT est un catalogue de raccourcis : il n'installe pas les applications et ne vérifie pas leur disponibilité. Chaque service conserve sa propre authentification.
