@@ -6,7 +6,7 @@ ORBIT est un **tableau de bord de raccourcis**. Il n'est ni une passerelle, ni u
 
 - Le catalogue `config.js` est envoyé au navigateur : les URL sont visibles par les visiteurs.
 - Ne stocke jamais de mot de passe, clé API, jeton, cookie, secret ou URL signée dans `config.js`.
-- Le validateur refuse les identifiants intégrés et les noms de paramètres de jetons courants dans les URL, y compris les fragments.
+- Le validateur refuse les destinations dont l'hôte diffère de `nasHost`, les identifiants intégrés et les noms de paramètres de jetons courants dans les URL, y compris les fragments. Le navigateur applique la même liste blanche avant de créer un lien.
 - Les favoris, la langue et le thème sont enregistrés dans le navigateur. Ils ne sont ni chiffrés ni synchronisés.
 - Les catégories et l'absence de carte ne constituent pas une mesure de contrôle d'accès.
 - Chaque application doit conserver son authentification propre. Active MFA lorsque c'est disponible et maintiens les applications à jour.
@@ -16,12 +16,11 @@ ORBIT est un **tableau de bord de raccourcis**. Il n'est ni une passerelle, ni u
 ## Docker
 
 Le conteneur est configuré pour :
-- lancer Nginx sous UID/GID non privilégié 10001 après un entrypoint de démarrage restreint ;
+- démarrer Nginx directement sous UID/GID non privilégié 10001 ;
 - utiliser un système de fichiers en lecture seule ;
-- ne conserver aucune capacité dans le processus Nginx ; un entrypoint temporaire utilise uniquement `NET_ADMIN`, `SETUID` et `SETGID` pour supprimer toutes les routes par défaut IPv4/IPv6, puis abandonne ces capacités en passant à UID 10001 ;
+- supprimer toutes les capacités Linux (`cap_drop: ALL`) sans ajouter de capacité (`cap_add`) ;
 - limiter CPU, mémoire et nombre de processus ;
-- utiliser un bridge sans NAT ni communication inter-conteneurs ;
-- n'avoir aucune route par défaut IPv4 ou IPv6 au runtime ;
+- utiliser un réseau Docker `internal: true`, sans passerelle externe, avec NAT et communication inter-conteneurs désactivés ;
 - publier le port hôte exclusivement sur `127.0.0.1:8088`.
 
 Le port n'est pas configurable vers une interface LAN : il est fixé à `127.0.0.1:8088`. Utilise Tailscale Serve (`tailscale serve --bg 8088`) pour l'accès privé HTTPS dans le tailnet. N'utilise pas Tailscale Funnel et n'expose pas directement le port Docker.
