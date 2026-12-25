@@ -26,11 +26,6 @@ services:
     read_only: true
     cap_drop:
       - ALL
-    # Used only by the startup entrypoint to delete default routes and drop to UID 10001.
-    cap_add:
-      - NET_ADMIN
-      - SETUID
-      - SETGID
     security_opt:
       - no-new-privileges:true
     logging:
@@ -42,8 +37,8 @@ services:
 networks:
   orbit-offline:
     driver: bridge
-    # Defense in depth: no NAT and no container-to-container communication.
-    # The entrypoint also removes all IPv4/IPv6 default routes before Nginx starts.
+    # No external gateway; NAT and inter-container traffic are also disabled.
+    internal: true
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
       com.docker.network.bridge.enable_icc: "false"
