@@ -122,7 +122,13 @@ function safeUrl(raw) {
   try {
     const resolved = raw.replaceAll("{NAS_HOST}", String(cfg.nasHost || "nas.local"));
     const url = new URL(resolved);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+    const allowedHost = String(cfg.nasHost || window.location.hostname || "nas.local").toLowerCase();
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.hostname.toLowerCase() !== allowedHost
+    ) return "";
     const sensitive = /^(token|access_?token|refresh_?token|api_?key|x_?api_?key|password|passwd|secret|authorization|auth|client_?secret|signature|sig)$/i;
     const parameterNames = [...url.searchParams.keys(), ...new URLSearchParams(url.hash.slice(1)).keys()];
   if (parameterNames.some(key => sensitive.test(key.replace(/[-_]/g, "")))) return "";
